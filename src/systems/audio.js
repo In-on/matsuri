@@ -1,4 +1,5 @@
-// 音：足音・ボタン音・夜の環境音（人のざわめき＋虫の声）と、笛・太鼓・鉦の祭囃子 BGM。
+// 音：足音・屋台を調べた音・夜の環境音（人のざわめき＋虫の声）と、篠笛と大太鼓の祭囃子 BGM。
+// 固い音（金属・カチッとした打音・電子音っぽい音）は使わない。
 // 音声ファイルは使わず、Web Audio でその場で合成する（読み込みが軽く、オフラインでも鳴る）。
 // ブラウザの決まりで、最初のタップ／クリックの中で start() を呼ぶまで音は出ない。
 
@@ -18,8 +19,6 @@ const ORDER = ['A', 'B', 'A', 'C'];
 const EIGHTH = 60 / 116 / 2;             // 116 BPM
 // 1小節（8分音符×8）ごとのリズム。1 = 強く、0.5 = 弱く、0 = なし
 const TAIKO = [[1, 0, 0, 0.6, 0, 0, 1, 0], [1, 0, 0, 0.6, 0, 0, 1, 0], [1, 0, 0, 0.6, 0, 0, 1, 0], [1, 0, 0.7, 0.8, 0.9, 0, 1, 0.6]];
-const SHIME = [0.35, 0.2, 0.6, 0.2, 0.35, 0.2, 0.6, 0.3];
-const KANE = [1, 0, 0.6, 0.7, 1, 0, 0.6, 0.7];
 
 export class Audio {
   constructor() {
@@ -74,75 +73,55 @@ export class Audio {
   }
 
   // ---------------------------------------------------------------- 効果音
-  /** 石畳の足音（running で強め・速め） */
+  /** 石畳の足音：草履・スニーカーで踏む、低く鈍い「トッ」。高い音は入れない */
   step(running = false) {
     if (!this.ctx) return;
     const ctx = this.ctx, t = ctx.currentTime;
-    const v = (running ? 0.55 : 0.38) * (0.85 + Math.random() * 0.3);
-    // 靴底が石に当たる「コッ」：帯域を絞ったノイズ
+    const v = (running ? 0.75 : 0.55) * (0.85 + Math.random() * 0.3);
+    // かかと：低くこもったノイズ（ローパスで高い成分を落とす）
     const src = ctx.createBufferSource(); src.buffer = this.noise;
-    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
-    bp.frequency.value = 1100 + Math.random() * 600; bp.Q.value = 1.3;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.value = 380 + Math.random() * 120; lp.Q.value = 0.8;
+    const lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 900;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(v, t + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-    src.connect(bp).connect(g).connect(this.sfx);
-    src.start(t, Math.random() * 1.5, 0.12);
-    // 体重がのる低い「トン」
+    g.gain.linearRampToValueAtTime(v, t + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    src.connect(lp).connect(lp2).connect(g).connect(this.sfx);
+    src.start(t, Math.random() * 1.5, 0.2);
+    // 体重がのる「ドッ」
     const o = ctx.createOscillator(); o.type = 'sine';
-    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.06);
+    o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.09);
     const g2 = ctx.createGain();
-    g2.gain.setValueAtTime(v * 0.7, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+    g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(v * 0.6, t + 0.02);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
     o.connect(g2).connect(this.sfx);
-    o.start(t); o.stop(t + 0.1);
-    // 砂粒がこすれる「ザッ」
+    o.start(t); o.stop(t + 0.15);
+    // つま先が離れるときの小さなこすれ（ごく弱く、こもらせる）
     const s2 = ctx.createBufferSource(); s2.buffer = this.noise;
-    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3500;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.9;
     const g3 = ctx.createGain();
-    g3.gain.setValueAtTime(0, t + 0.01); g3.gain.linearRampToValueAtTime(v * 0.25, t + 0.03);
-    g3.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-    s2.connect(hp).connect(g3).connect(this.sfx);
-    s2.start(t, Math.random() * 1.5, 0.16);
+    const t2 = t + 0.07 + Math.random() * 0.03;
+    g3.gain.setValueAtTime(0, t2); g3.gain.linearRampToValueAtTime(v * 0.12, t2 + 0.03);
+    g3.gain.exponentialRampToValueAtTime(0.001, t2 + 0.12);
+    s2.connect(bp).connect(g3).connect(this.sfx);
+    s2.start(t2, Math.random() * 1.5, 0.16);
   }
 
-  /** ボタン・屋台を調べたときの「ポン」 */
+  /** 屋台を調べたときの、やわらかい「ポ」 */
   pop() {
     if (!this.ctx) return;
     const ctx = this.ctx, t = ctx.currentTime;
-    const o = ctx.createOscillator(); o.type = 'triangle';
-    o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t + 0.05);
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.12);
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-    o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.2);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.25);
   }
 
-  /** 鈴の音（くじの当たりなど） */
-  bell() {
-    if (!this.ctx) return;
-    const ctx = this.ctx, t = ctx.currentTime;
-    for (const [f, a] of [[2200, 0.18], [3300, 0.1], [5100, 0.06]]) {
-      const o = ctx.createOscillator(); o.frequency.value = f;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
-      o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 1);
-    }
-  }
-
-  /** 通行止めにぶつかったときの鎖の「ジャラッ」 */
-  chain() {
-    if (!this.ctx) return;
-    const ctx = this.ctx;
-    for (let i = 0; i < 5; i++) {
-      const t = ctx.currentTime + i * 0.03 + Math.random() * 0.02;
-      for (const f of [2800 + Math.random() * 800, 4700 + Math.random() * 900]) {
-        const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = f;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.03, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.08);
-        o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.1);
-      }
-    }
-  }
+  /** 通行止めに来たとき：固い音は鳴らさない */
+  chain() {}
 
   // ---------------------------------------------------------------- 環境音
   _ambience() {
@@ -157,26 +136,25 @@ export class Audio {
     lfo.connect(lfoG).connect(g.gain);
     crowd.connect(bp).connect(lp).connect(g).connect(this.amb);
     crowd.start(); lfo.start();
-    // 鈴虫の声：ときどき「リーン」
+    // 遠くの虫の声：電子音にならないよう、ノイズを細い帯域で鳴らしてごく小さく
     const cricket = () => {
       if (!this.ctx) return;
       const t = ctx.currentTime;
-      const n = 3 + Math.floor(Math.random() * 4), f = 4300 + Math.random() * 500;
+      const n = 2 + Math.floor(Math.random() * 3), f = 3200 + Math.random() * 400;
+      const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; pan.connect(this.amb); }
       for (let i = 0; i < n; i++) {
-        const tt = t + i * 0.11;
-        const o = ctx.createOscillator(); o.frequency.value = f;
-        const am = ctx.createOscillator(); am.frequency.value = 42;
-        const amG = ctx.createGain(); amG.gain.value = 0.5;
-        const g2 = ctx.createGain(); g2.gain.value = 0;
-        am.connect(amG).connect(g2.gain);
+        const tt = t + i * 0.14;
+        const src = ctx.createBufferSource(); src.buffer = this.noise;
+        const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 18;
+        const g2 = ctx.createGain();
         g2.gain.setValueAtTime(0, tt);
-        g2.gain.linearRampToValueAtTime(0.035, tt + 0.02);
-        g2.gain.linearRampToValueAtTime(0, tt + 0.09);
-        const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-        if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; o.connect(g2).connect(pan).connect(this.amb); } else o.connect(g2).connect(this.amb);
-        o.start(tt); am.start(tt); o.stop(tt + 0.1); am.stop(tt + 0.1);
+        g2.gain.linearRampToValueAtTime(0.08, tt + 0.045);
+        g2.gain.linearRampToValueAtTime(0, tt + 0.11);
+        src.connect(bp).connect(g2).connect(pan || this.amb);
+        src.start(tt, Math.random() * 1.5, 0.12);
       }
-      setTimeout(cricket, 900 + Math.random() * 2600);
+      setTimeout(cricket, 1800 + Math.random() * 4000);
     };
     setTimeout(cricket, 1200);
   }
@@ -207,9 +185,7 @@ export class Audio {
     while (s.beatT < ahead) {
       const bar = Math.floor(s.beat / 8) % 4, i = s.beat % 8;
       const tk = TAIKO[bar][i];
-      if (tk) this._taiko(s.beatT, tk);
-      this._shime(s.beatT, SHIME[i]);
-      if (KANE[i]) this._kane(s.beatT, KANE[i]);
+      if (tk) this._taiko(s.beatT, tk);   // 固い音（鉦・締太鼓）は使わず、笛とやわらかい大太鼓だけ
       s.beatT += EIGHTH;
       s.beat++;
     }
@@ -254,37 +230,12 @@ export class Audio {
     const o = ctx.createOscillator(); o.type = 'sine';
     o.frequency.setValueAtTime(115, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.18);
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.85 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.7 * v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
     o.connect(g).connect(this.bgm); o.start(t); o.stop(t + 0.55);
     const n = ctx.createBufferSource(); n.buffer = this.noise;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
-    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.35 * v, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.25 * v, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
     n.connect(lp).connect(ng).connect(this.bgm); n.start(t, Math.random(), 0.1);
-  }
-
-  /** 締太鼓「テケ」 */
-  _shime(t, v) {
-    const ctx = this.ctx;
-    const o = ctx.createOscillator(); o.type = 'triangle';
-    o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(300, t + 0.05);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.22 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-    o.connect(g).connect(this.bgm); o.start(t); o.stop(t + 0.1);
-    const n = ctx.createBufferSource(); n.buffer = this.noise;
-    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2500; bp.Q.value = 1;
-    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.12 * v, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-    n.connect(bp).connect(ng).connect(this.bgm); n.start(t, Math.random(), 0.05);
-  }
-
-  /** 鉦（当たり鉦）「チャン」：倍音がそろわない金属の響き */
-  _kane(t, v) {
-    const ctx = this.ctx;
-    for (const [f, a] of [[1870, 0.05], [2960, 0.04], [4150, 0.03], [5480, 0.02]]) {
-      const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = f;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(a * v, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.16);
-      o.connect(g).connect(this.bgm); o.start(t); o.stop(t + 0.18);
-    }
   }
 
   // ---------------------------------------------------------------- utils

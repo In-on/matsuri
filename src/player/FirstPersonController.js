@@ -13,7 +13,7 @@ export class FirstPersonController {
     this.locked = false;
     this.dragging = false;
     this.stick = { x: 0, y: 0 };      // タッチのスティック入力（-1..1）
-    this.walk = 2.6; this.run = 5.0;
+    this.walk = 1.9; this.run = 3.6;   // 人混みを歩くくらいの速さ（m/秒）
     this.bob = 0;
     this.sensitivity = 0.0022;
     this.onLockChange = () => {};
@@ -88,9 +88,9 @@ export class FirstPersonController {
     const target = sp > 0.3 ? Math.min(sp / this.walk, 1.3) * 0.022 : 0;
     this.bobAmp = (this.bobAmp ?? 0) + (target - (this.bobAmp ?? 0)) * (1 - Math.exp(-6 * dt));
     const prev = this.bob;
-    this.bob += dt * sp * 2.2;
+    this.bob += dt * sp * 3.0;          // 歩く速さ 1.9m/秒で1秒に約1.8歩
     // 1歩ごと（位相が π 進むごと）に足音を鳴らす
-    if (sp > 0.4 && Math.floor(this.bob / Math.PI) !== Math.floor(prev / Math.PI)) this.onStep(sp > this.walk * 1.3);
+    if (sp > 0.3 && Math.floor(this.bob / Math.PI) !== Math.floor(prev / Math.PI)) this.onStep(sp > this.walk * 1.3);
     const y = this.height + (Math.cos(this.bob * 2) - 1) * 0.5 * this.bobAmp;
     this.camera.position.set(this.pos.x, y, this.pos.z);
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
