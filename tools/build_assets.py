@@ -262,249 +262,6 @@ def goods_shateki():
     B.done()
 
 
-def goods_kakigori():
-    P = root('Goods_kakigori')
-    B = Batches('kakigori', P)
-    # 手回しかき氷機
-    mx, my = -1.3, FY + 0.33
-    box('mbase', (0.34, 0.34, 0.06), (mx, my, TOP + 0.03), M.redpaint, P, bevel=0.01)
-    cyl('mcol', 0.03, 0.62, (mx, my + 0.13, TOP + 0.37), M.redpaint, P, segs=12)
-    box('marm', (0.08, 0.26, 0.08), (mx, my + 0.02, TOP + 0.66), M.redpaint, P, bevel=0.012)
-    cyl('mhouse', 0.1, 0.09, (mx, my - 0.03, TOP + 0.42), M.iron, P, segs=20)
-    box('ice', (0.16, 0.16, 0.15), (mx, my - 0.03, TOP + 0.53), mat('IceBlock', (0.8, 0.92, 1.0), rough=0.08, alpha=0.6), P, bevel=0.015)
-    cyl('screw', 0.012, 0.12, (mx, my - 0.03, TOP + 0.65), M.steel, P, segs=8)
-    Wh = empty('Wheel', P, (mx + 0.08, my + 0.02, TOP + 0.66))
-    tubes('wheel_rim', [[(0, math.cos(a) * 0.14, math.sin(a) * 0.14) for a in [i * 2 * PI / 16 for i in range(17)]]], 0.01, M.redpaint, Wh)
-    for a in range(4):
-        box('spoke', (0.012, 0.28, 0.015), (0, 0, 0), M.redpaint, Wh, rot=(a * PI / 4, 0, 0))
-    cyl('handle', 0.012, 0.09, (0.05, 0.12, 0), M.light, Wh, segs=8, rot=(0, PI / 2, 0))
-    lathe('mcup', [(0.03, 0), (0.05, 0.09), (0.052, 0.095)], M.paper, P, loc=(mx, my - 0.03, TOP + 0.06), segs=18)
-    ico('mice', 0.05, (mx, my - 0.03, TOP + 0.17), mat('ShavedIce', (0.96, 0.98, 1.0), rough=0.55), P, sub=2, jitter=0.006, jscale=60)
-    # 完成品のカップ
-    syrups = [('Syrup_Ichigo', (0.75, 0.03, 0.08)), ('Syrup_Blue', (0.05, 0.35, 0.85)),
-              ('Syrup_Melon', (0.15, 0.7, 0.2)), ('Syrup_Lemon', (0.95, 0.8, 0.1))]
-    for i in range(6):
-        x = -0.75 + i * 0.27; y = FY + 0.27 + (i % 2) * 0.1
-        lathe('cup', [(0.035, 0), (0.055, 0.1), (0.058, 0.105)], M.paper, P, loc=(x, y, TOP), segs=18)
-        sname, scol = syrups[i % 4]
-        B(food(sname, scol, rough=0.35, alpha=0.95)).ico((x, y, TOP + 0.13), 0.064, sub=2, scale=(1, 1, 0.9), jitter=0.006, jscale=50, seed=i)
-        B(mat('ShavedIce', (0.96, 0.98, 1.0), rough=0.55)).ico((x + 0.01, y, TOP + 0.175), 0.04, sub=2, jitter=0.006, jscale=60, seed=i + 9)
-        B(plastic((0.95, 0.4, 0.6))).cube((x + 0.02, y, TOP + 0.2), (0.008, 0.008, 0.14), rot=(0.2, 0.3, 0))
-    # シロップのボトル（ポンプ付き）
-    for i, (sname, scol) in enumerate(syrups):
-        x = 1.05 + i * 0.2
-        lathe('jug', [(0.07, 0), (0.075, 0.22), (0.05, 0.27), (0.025, 0.3)], food(sname + '_Jug', scol, rough=0.15, alpha=0.85), P, loc=(x, FY + 0.35, TOP), segs=18)
-        cyl('pump', 0.022, 0.08, (x, FY + 0.35, TOP + 0.34), M.paper, P, segs=12)
-        box('nozzle', (0.02, 0.08, 0.02), (x, FY + 0.31, TOP + 0.38), M.paper, P)
-    # 積み上げたカップ
-    lathe('stack', [(0.035, 0), (0.06, 0.32), (0.062, 0.33)], M.paper, P, loc=(0.85, FY + 0.5, TOP), segs=18)
-    # クーラーボックス
-    box('cooler', (0.6, 0.4, 0.38), (-1.2, 0.1, 0.34), plastic((0.1, 0.35, 0.7)), P, bevel=0.03)
-    box('cooler_lid', (0.62, 0.42, 0.06), (-1.2, 0.1, 0.56), M.paper, P, bevel=0.02)
-    # 「氷」旗
-    cyl('flagrod', 0.008, 0.62, (1.25, FY - 0.6, 2.36), M.bamboo, P, segs=8, rot=(0, PI / 2, 0))
-    grid('flag', 10, 12, lambda u, v: (0.98 + 0.54 * u, FY - 0.6 + 0.02 * math.sin(v * 5 + u * 2), 1.66 + 0.68 * v), M.flag, P, flip=True)
-    price_card(P, -0.45, FY + 0.16)
-    B.done()
-
-
-def goods_takoyaki():
-    P = root('Goods_takoyaki')
-    B = Batches('takoyaki', P)
-    px, py = -0.85, FY + 0.33
-    box('burner', (1.32, 0.52, 0.12), (px, py, TOP + 0.06), M.iron, P, bevel=0.01)
-    zt = TOP + 0.16
-    centers = [(px - 0.5 + c * 0.143, py - 0.14 + r * 0.14) for r in range(3) for c in range(8)]
-    rr = 0.047
-
-    def plate(u, v):
-        x = px - 0.62 + 1.24 * u; y = py - 0.24 + 0.48 * v
-        z = zt
-        for cx, cy in centers:
-            d = math.hypot(x - cx, y - cy)
-            if d < rr:
-                z = zt - math.sqrt(rr * rr - d * d) * 0.9
-                break
-        return (x, y, z)
-    grid('plate', 110, 44, plate, M.iron, P)
-    box('plate_edge', (1.28, 0.5, 0.04), (px, py, zt - 0.025), M.iron, P, bevel=0.006)
-    grid('flame', 1, 1, lambda u, v: (px - 0.6 + 1.2 * u, py - 0.262, TOP + 0.02 + 0.03 * v),
-         mat('Flame', (0.2, 0.4, 1.0), emission=(0.25, 0.45, 1.0), emission_strength=6), P, smooth=False)
-    cooked = food('Takoyaki', (0.6, 0.33, 0.1), rough=0.6)
-    raw = food('Batter', (0.85, 0.72, 0.42), rough=0.4)
-    for i, (cx, cy) in enumerate(centers):
-        B(cooked if R.random() < 0.7 else raw).sphere((cx, cy, zt - 0.006), 0.045, segs=14, rings=10, jitter=0.004, jscale=40, seed=i)
-    # 舟皿
-    sauce = food('TakoSauce', (0.13, 0.05, 0.02), rough=0.25, coat=0.5)
-    for bi, bx in enumerate((0.3, 0.75, 1.2)):
-        by = FY + 0.3
-        box('boat', (0.26, 0.13, 0.03), (bx, by, TOP + 0.015), M.light, P, bevel=0.004)
-        mayo = []
-        for k in range(6):
-            x = bx - 0.08 + (k % 3) * 0.08; y = by - 0.03 + (k // 3) * 0.06
-            B(sauce).sphere((x, y, TOP + 0.06), 0.036, segs=14, rings=10, jitter=0.003, jscale=40, seed=k + bi * 7)
-        mayo.append([(bx - 0.11 + t * 0.022, by + (0.04 if t % 2 else -0.04), TOP + 0.095) for t in range(11)])
-        tubes('mayo', mayo, 0.004, food('Mayo', (0.95, 0.92, 0.78), rough=0.3), P)
-        for k in range(10):
-            B(food('Katsuobushi', (0.75, 0.52, 0.42), rough=0.9), smooth=False).cube(
-                (bx + R.uniform(-0.1, 0.1), by + R.uniform(-0.05, 0.05), TOP + 0.1), (0.02, 0.015, 0.002), rot=(R.random(), R.random(), R.random()))
-        for k in range(14):
-            B(food('Aonori', (0.15, 0.35, 0.08), rough=0.9), smooth=False).cube(
-                (bx + R.uniform(-0.1, 0.1), by + R.uniform(-0.05, 0.05), TOP + 0.098), (0.006, 0.006, 0.002))
-    # ピック・ボトル・生地差し
-    for k in range(2):
-        cyl('pick', 0.003, 0.22, (-0.12 + k * 0.03, FY + 0.18, TOP + 0.005), M.steel, P, segs=6, rot=(0, PI / 2, 0.2))
-    lathe('pitcher', [(0.06, 0), (0.07, 0.15), (0.065, 0.2), (0.07, 0.21)], M.steel, P, loc=(-1.75, FY + 0.35, TOP), segs=18)
-    lathe('sauce_bottle', [(0.04, 0), (0.042, 0.16), (0.015, 0.22), (0.008, 0.25)], plastic((0.25, 0.1, 0.04), 0.2), P, loc=(1.65, FY + 0.45, TOP), segs=14)
-    lathe('mayo_bottle', [(0.035, 0), (0.038, 0.15), (0.012, 0.2), (0.006, 0.22)], food('MayoBottle', (0.95, 0.92, 0.75), rough=0.3, alpha=0.9), P, loc=(1.78, FY + 0.45, TOP), segs=14)
-    # ガスボンベとホース
-    lathe('gas', [(0.0, 0), (0.15, 0.0), (0.16, 0.05), (0.16, 0.48), (0.1, 0.56), (0.03, 0.58)], plastic((0.5, 0.5, 0.52), 0.5), P, loc=(-1.6, 0.2, 0.15), segs=20, cap_bottom=True)
-    tubes('hose', [[(-1.6, 0.2, 0.74), (-1.5, 0.0, 0.6), (-1.3, -0.4, 0.5), (-1.0, -0.6, 0.9), (-0.9, FY + 0.45, TOP + 0.05)]], 0.012,
-          plastic((0.85, 0.35, 0.1), 0.5), P)
-    price_card(P, 1.6, FY + 0.17)
-    empty('Steam', P, (px, py, zt + 0.05))
-    B.done()
-
-
-def goods_yakisoba():
-    P = root('Goods_yakisoba')
-    B = Batches('yakisoba', P)
-    tx, ty = -0.55, FY + 0.34
-    box('teppan_base', (1.8, 0.62, 0.1), (tx, ty, TOP + 0.05), M.iron, P, bevel=0.008)
-    box('teppan', (1.76, 0.6, 0.02), (tx, ty, TOP + 0.11), M.teppan, P, bevel=0.004)
-    for sx in (-1, 1):
-        box('rail_s', (0.02, 0.6, 0.06), (tx + sx * 0.88, ty, TOP + 0.14), M.steel, P)
-    box('rail_b', (1.78, 0.02, 0.06), (tx, ty + 0.3, TOP + 0.14), M.steel, P)
-    zt = TOP + 0.12
-    noodle = food('Noodle', (0.55, 0.32, 0.12), rough=0.4, coat=0.2)
-    for cx, cy, rx, ry, n in ((tx - 0.3, ty, 0.36, 0.2, 70), (tx + 0.45, ty + 0.05, 0.2, 0.15, 35)):
-        paths = []
-        for k in range(n):
-            a = R.uniform(0, 2 * PI); rad = math.sqrt(R.random())
-            x0 = cx + math.cos(a) * rx * rad; y0 = cy + math.sin(a) * ry * rad
-            hz = 0.06 * (1 - rad * rad) + 0.005
-            pts = []
-            ang = R.uniform(0, 2 * PI)
-            for s in range(6):
-                ang += R.uniform(-1.2, 1.2)
-                x0 += math.cos(ang) * 0.04; y0 += math.sin(ang) * 0.04
-                pts.append((x0, y0, zt + 0.004 + R.uniform(0, hz)))
-            paths.append(pts)
-        tubes('noodles', paths, 0.0035, noodle, P)
-        for k in range(int(n * 0.4)):
-            a = R.uniform(0, 2 * PI); rad = math.sqrt(R.random())
-            x = cx + math.cos(a) * rx * rad; y = cy + math.sin(a) * ry * rad
-            z = zt + 0.01 + 0.05 * (1 - rad * rad) * R.random()
-            t = R.random()
-            if t < 0.5:
-                B(food('Cabbage', (0.55, 0.68, 0.3), rough=0.5)).ico((x, y, z), 0.022, sub=1, scale=(1.3, 1, 0.25), rot=(R.random(), R.random(), 0), jitter=0.004)
-            elif t < 0.8:
-                B(food('Pork', (0.55, 0.36, 0.28), rough=0.45)).ico((x, y, z), 0.02, sub=1, scale=(1.6, 0.9, 0.2), rot=(R.random(), R.random(), 0))
-            else:
-                B(food('Benishoga', (0.8, 0.08, 0.14), rough=0.3), smooth=False).cube((x, y, z + 0.01), (0.03, 0.004, 0.004), rot=(0, 0, R.uniform(0, PI)))
-    # ヘラ
-    for k, (x, a) in enumerate(((tx + 0.15, 0.4), (tx + 0.25, -0.3))):
-        g = empty('hera', P, (x, ty - 0.12, zt + 0.01))
-        g.rotation_euler = (0, 0, a)
-        box('blade', (0.11, 0.1, 0.004), (0, 0, 0.002), M.steel, g, bevel=0.0)
-        cyl('hhandle', 0.012, 0.13, (0, -0.11, 0.05), M.dark, g, segs=8, rot=(0.8, 0, 0))
-    # パック詰め
-    for s in range(2):
-        for k in range(3):
-            x = 0.95 + s * 0.3; y = FY + 0.3; z = TOP + k * 0.05
-            B(plastic((0.03, 0.03, 0.03), 0.3), smooth=False).cube((x, y, z + 0.012), (0.22, 0.15, 0.024))
-            B(noodle).ico((x, y, z + 0.028), 0.09, sub=2, scale=(1.1, 0.75, 0.15), jitter=0.006, jscale=40, seed=k)
-            B(M.clear, smooth=False).cube((x, y, z + 0.03), (0.225, 0.155, 0.05))
-            B(food('RubberBand', (0.8, 0.1, 0.1), rough=0.6), smooth=False).cube((x, y, z + 0.031), (0.006, 0.158, 0.052))
-    lathe('sauce', [(0.05, 0), (0.052, 0.2), (0.02, 0.26), (0.012, 0.29)], plastic((0.15, 0.06, 0.02), 0.2), P, loc=(1.75, FY + 0.45, TOP), segs=14)
-    for k in range(3):
-        ico('cabbage_head', 0.1, (-1.2 + k * 0.22, BY - 0.5, 0.97), food('CabbageHead', (0.45, 0.65, 0.3), rough=0.55), P, sub=2, jitter=0.012, jscale=12, seed=k)
-    price_card(P, 1.55, FY + 0.15)
-    empty('Steam', P, (tx - 0.3, ty, zt + 0.06))
-    B.done()
-
-
-def apple(B, m, loc, r, seed):
-    vs = B(m).sphere(loc, r, segs=20, rings=14, scale=(1, 1, 0.92))
-    cx, cy, cz = loc
-    for v in vs:
-        dz = (v.co.z - cz) / r
-        rad = math.hypot(v.co.x - cx, v.co.y - cy) / r
-        if dz > 0.6 and rad < 0.45:
-            v.co.z -= 0.25 * r * (1 - rad / 0.45)
-        if dz < -0.6 and rad < 0.4:
-            v.co.z += 0.12 * r * (1 - rad / 0.4)
-
-
-def goods_ringoame():
-    P = root('Goods_ringoame')
-    B = Batches('ringo', P)
-    box('display', (1.8, 0.46, 0.18), (-0.4, FY + 0.32, TOP + 0.09), M.light, P, bevel=0.01)
-    box('styro', (1.76, 0.42, 0.06), (-0.4, FY + 0.32, TOP + 0.21), M.styro, P, bevel=0.005)
-    candy = food('CandyRed', (0.5, 0.0, 0.02), rough=0.06, coat=1.0)
-    orange = food('CandyOrange', (0.9, 0.35, 0.03), rough=0.06, coat=1.0)
-    grape = food('CandyGrape', (0.25, 0.04, 0.2), rough=0.06, coat=1.0)
-    zb = TOP + 0.24
-    for r_ in range(3):
-        for c in range(7):
-            x = -1.15 + c * 0.25 + (0.06 if r_ % 2 else 0); y = FY + 0.18 + r_ * 0.14
-            B(M.light).cyl((x, y, zb + 0.06), 0.004, 0.12, segs=6)
-            kind = R.random()
-            if kind < 0.75:
-                apple(B, candy, (x, y, zb + 0.17), 0.062, c)
-                B(candy).cyl((x, y, zb + 0.003), 0.045, 0.006, segs=16)
-            elif kind < 0.9:
-                B(orange).sphere((x, y, zb + 0.15), 0.035, segs=14, rings=10, scale=(1, 1, 0.85))
-                B(orange).sphere((x, y, zb + 0.2), 0.03, segs=14, rings=10, scale=(1, 1, 0.85))
-            else:
-                for k in range(5):
-                    B(grape).sphere((x + R.uniform(-0.02, 0.02), y + R.uniform(-0.02, 0.02), zb + 0.12 + k * 0.025), 0.018, segs=10, rings=8)
-    # いちご飴
-    box('display2', (0.8, 0.32, 0.12), (1.15, FY + 0.32, TOP + 0.06), M.light, P, bevel=0.008)
-    box('styro2', (0.76, 0.3, 0.05), (1.15, FY + 0.32, TOP + 0.145), M.styro, P, bevel=0.004)
-    straw = food('CandyStrawberry', (0.75, 0.02, 0.05), rough=0.06, coat=1.0)
-    for k in range(10):
-        x = 0.85 + (k % 5) * 0.15; y = FY + 0.24 + (k // 5) * 0.14
-        B(M.light).cyl((x, y, TOP + 0.24), 0.003, 0.2, segs=6)
-        for s in range(3):
-            B(straw).sphere((x, y, TOP + 0.24 + s * 0.045), 0.02, segs=12, rings=8, scale=(1, 1, 1.25))
-    # 生のりんごの木箱
-    box('apple_crate', (0.45, 0.32, 0.14), (1.55, 0.3, 0.92), M.light, P, bevel=0.01)
-    for k in range(6):
-        apple(B, food('AppleRaw', (0.55, 0.06, 0.05), rough=0.45), (1.4 + (k % 3) * 0.14, 0.24 + (k // 3) * 0.13, 1.03), 0.055, k)
-    price_card(P, -1.6, FY + 0.15)
-    B.done()
-
-
-def goods_wataame():
-    P = root('Goods_wataame')
-    B = Batches('wata', P)
-    mx, my = -1.2, FY + 0.35
-    box('mcab', (0.5, 0.5, 0.22), (mx, my, TOP + 0.11), M.paper, P, bevel=0.03)
-    lathe('bowl', [(0.08, 0), (0.3, 0.01), (0.33, 0.16), (0.34, 0.2), (0.33, 0.205)], M.steel, P, loc=(mx, my, TOP + 0.22), segs=32)
-    Sp = empty('Spinner', P, (mx, my, TOP + 0.3))
-    cyl('head', 0.05, 0.05, (0, 0, 0), M.steel, Sp, segs=16)
-    ico('floss_ring', 0.24, (0, 0, 0.02), food('FlossPink', (1.0, 0.72, 0.85), rough=1.0), Sp, sub=3, scale=(1, 1, 0.22), jitter=0.03, jscale=14)
-    pastel = [('FlossPink', (1.0, 0.72, 0.85)), ('FlossBlue', (0.7, 0.85, 1.0)), ('FlossWhite', (0.97, 0.96, 0.95)), ('FlossYellow', (1.0, 0.94, 0.7))]
-    box('holder', (1.2, 0.18, 0.12), (0.1, FY + 0.38, TOP + 0.06), M.styro, P, bevel=0.005)
-    for k in range(6):
-        x = -0.4 + k * 0.2; y = FY + 0.38
-        B(M.light).cyl((x, y, TOP + 0.2), 0.004, 0.3, segs=6)
-        n, c = pastel[k % 4]
-        B(food(n, c, rough=1.0)).ico((x, y, TOP + 0.43), 0.12, sub=3, scale=(1, 1, 1.15), jitter=0.035, jscale=12, seed=k)
-    # 吊るした袋（絵柄は実行時テクスチャ）
-    for row, z in enumerate((1.85, 2.4)):
-        cyl('rod', 0.01, 3.4, (0, BY - 0.2, z + 0.47), M.bamboo, P, segs=8, rot=(0, PI / 2, 0))
-        for k in range(7):
-            x = -1.5 + k * 0.5
-            bm = mat('Bag_%d' % ((k + row * 3) % 5), (1, 1, 1), rough=0.3)
-            grid('bag', 8, 10, lambda u, v: ((u - 0.5) * 0.3, -0.045 * math.sin(PI * u) * math.sin(PI * v), v * 0.42),
-                 bm, P, loc=(x, BY - 0.22, z))
-            cyl('bag_tie', 0.012, 0.04, (x, BY - 0.22, z + 0.44), plastic((0.9, 0.2, 0.3)), P, segs=8)
-    price_card(P, 1.55, FY + 0.15)
-    B.done()
-
-
 def goods_kingyo():
     P = root('Goods_kingyo')
     B = Batches('kingyo', P)
@@ -576,75 +333,231 @@ def goods_kujibiki():
     B.done()
 
 
-def banana(B, m, loc, seed, length=0.17, r=0.018, coated=True):
-    """チョコバナナ：曲がったカプセル形。"""
-    x0, y0, z0 = loc
-    vs = B(m).sphere((x0, y0, z0 + length / 2), r, segs=12, rings=12, scale=(1, 1, length / (2 * r)))
-    for v in vs:
-        t = (v.co.z - z0) / length
-        v.co.x += 0.025 * t * t
-    return vs
+def circle_pts(cx, cy, cz, r, n=20, axis='z'):
+    pts = []
+    for i in range(n + 1):
+        a = i * 2 * PI / n
+        if axis == 'z':
+            pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r, cz))
+        elif axis == 'y':
+            pts.append((cx + math.cos(a) * r, cy, cz + math.sin(a) * r))
+        else:
+            pts.append((cx, cy + math.cos(a) * r, cz + math.sin(a) * r))
+    return pts
 
 
-def goods_chocobanana():
-    P = root('Goods_chocobanana')
-    B = Batches('choco', P)
-    chocos = [food('ChocoDark', (0.08, 0.035, 0.015), rough=0.2, coat=0.6), food('ChocoPink', (0.95, 0.5, 0.65), rough=0.25),
-              food('ChocoWhite', (0.95, 0.92, 0.85), rough=0.25), food('ChocoGreen', (0.5, 0.78, 0.45), rough=0.25)]
-    spr = [plastic(c, 0.4) for c in ((0.95, 0.1, 0.1), (0.1, 0.5, 0.95), (0.98, 0.85, 0.1), (0.2, 0.8, 0.3), (0.98, 0.98, 0.98))]
-    for bx in (-0.85, 0.2):
-        box('block', (0.9, 0.3, 0.14), (bx, FY + 0.33, TOP + 0.07), M.styro, P, bevel=0.005)
-        for r_ in range(3):
-            for c in range(6):
-                x = bx - 0.36 + c * 0.145 + (0.04 if r_ % 2 else 0); y = FY + 0.24 + r_ * 0.09
-                z = TOP + 0.14
-                B(M.light).cyl((x, y, z + 0.03), 0.003, 0.08, segs=6)
-                m = chocos[0] if R.random() < 0.6 else R.choice(chocos[1:])
-                banana(B, m, (x, y, z + 0.06), c)
-                for s in range(9):
-                    t = R.uniform(0.45, 0.95); a = R.uniform(0, 2 * PI)
-                    B(R.choice(spr)).cyl((x + 0.025 * t * t + math.cos(a) * 0.018, y + math.sin(a) * 0.018, z + 0.06 + t * 0.17), 0.0018, 0.008, segs=5,
-                                         rot=(R.random() * 3, R.random() * 3, 0))
-    # 房のままのバナナ（背面の棚）
-    yel = food('BananaPeel', (0.85, 0.65, 0.12), rough=0.5)
+RING_COLS = [(0.9, 0.1, 0.08), (0.98, 0.78, 0.05), (0.1, 0.4, 0.9), (0.95, 0.45, 0.7), (0.15, 0.7, 0.3)]
+BALLOON_COLS = [(0.95, 0.15, 0.2), (1.0, 0.6, 0.05), (1.0, 0.85, 0.1), (0.2, 0.7, 0.3), (0.15, 0.45, 0.95), (0.55, 0.3, 0.95), (1.0, 0.45, 0.75)]
+
+
+def goods_wanage():
+    """輪投げ：奥へ上がっていく台に棒と景品、手前に輪の束。"""
+    P = root('Goods_wanage')
+    B = Batches('wanage', P)
+    # 段々の台（奥ほど高い）
     for k in range(4):
-        cx = -1.2 + k * 0.8
-        for s in range(5):
-            vs = B(yel).sphere((cx + (s - 2) * 0.035, BY - 0.38, 1.33), 0.02, segs=10, rings=10, scale=(1, 1, 5), rot=(0, 1.3 + s * 0.1, 0))
-        B(food('BananaStem', (0.25, 0.2, 0.08), rough=0.8)).cube((cx - 0.1, BY - 0.38, 1.33), (0.04, 0.04, 0.04))
-    # チョコの鍋
-    lathe('pot', [(0.0, 0), (0.12, 0), (0.13, 0.12), (0.135, 0.13)], M.steel, P, loc=(1.5, FY + 0.35, TOP), segs=24, cap_bottom=True)
-    cyl('choco_in', 0.125, 0.01, (1.5, FY + 0.35, TOP + 0.1), chocos[0], P, segs=24)
-    price_card(P, 1.0, FY + 0.15)
+        y = -0.55 + k * 0.42
+        z = 0.55 + k * 0.16
+        box('step', (3.7, 0.42, z - 0.15), (0, y, (z + 0.15) / 2), M.light if k % 2 else M.wood, P, grain=0, bevel=0.01)
+        for i in range(5 if k % 2 == 0 else 4):
+            x = -1.5 + i * 0.75 + (0.375 if k % 2 else 0)
+            B(M.wood).cyl((x, y - 0.06, z + 0.17), 0.018, 0.34, segs=8)
+            B(M.redpaint).sphere((x, y - 0.06, z + 0.35), 0.026, segs=10, rings=6)
+            B(M.dark).cyl((x, y - 0.06, z + 0.01), 0.07, 0.03, segs=12)
+            scatter_prizes(B, [x + 0.2], y + 0.08, z, k * 10 + i)
+    # 手前の輪の束（カウンターの上）
+    for i in range(9):
+        col = plastic(RING_COLS[i % len(RING_COLS)], 0.3)
+        tubes('ring', [circle_pts(-1.3 + (i % 3) * 0.05, FY + 0.32, TOP + 0.02 + i * 0.016, 0.12)], 0.012, col, P)
+    for i in range(6):
+        col = plastic(RING_COLS[(i + 2) % len(RING_COLS)], 0.3)
+        tubes('ring_h', [circle_pts(1.5 + i * 0.03, FY + 0.12, TOP + 0.55, 0.12, axis='x')], 0.012, col, P)
+    cyl('ring_peg', 0.012, 0.3, (1.55, FY + 0.12, TOP + 0.68), M.wood, P, segs=8, rot=(0, PI / 2, 0))
+    price_card(P, 0.0, FY + 0.18)
     B.done()
 
 
-def goods_omen():
-    P = root('Goods_omen')
-    B = Batches('omen', P)
-    box('pegboard', (3.7, 0.03, 1.95), (0, BY - 0.17, 1.85), M.light, P, bevel=0.0)
+def goods_yoyo():
+    """ヨーヨー釣り：水を張った浅い水槽に、色とりどりの水風船。"""
+    P = root('Goods_yoyo')
+    B = Batches('yoyo', P)
+    L_, W_, H_ = 3.6, 1.2, 0.4
+    cy = FY + 0.72
+    tub = plastic((0.85, 0.25, 0.5), 0.3)
+    box('tub_f', (L_, 0.07, H_), (0, cy - W_ / 2, 0.15 + H_ / 2), tub, P, bevel=0.02)
+    box('tub_b', (L_, 0.07, H_), (0, cy + W_ / 2, 0.15 + H_ / 2), tub, P, bevel=0.02)
+    for sx in (-1, 1):
+        box('tub_s', (0.07, W_, H_), (sx * L_ / 2, cy, 0.15 + H_ / 2), tub, P, bevel=0.02)
+    box('tub_bottom', (L_, W_, 0.04), (0, cy, 0.19), plastic((0.55, 0.8, 0.95), 0.4), P, bevel=0.0)
+    grid('water', 40, 14, lambda u, v: (-L_ / 2 + L_ * u, cy - W_ / 2 + W_ * v, 0.47 + 0.003 * math.sin(u * 40) * math.sin(v * 17)),
+         mat('Water', (0.25, 0.5, 0.6), rough=0.03, alpha=0.42), P)
+    rubber = food('Rubber', (0.95, 0.92, 0.85), rough=0.5)
+    loops = []
+    for i in range(22):
+        x = R.uniform(-1.65, 1.65); y = cy + R.uniform(-0.45, 0.45)
+        col = plastic(BALLOON_COLS[i % len(BALLOON_COLS)], 0.25)
+        B(col).sphere((x, y, 0.5), 0.085, segs=14, rings=10, scale=(1, 1, 0.85))
+        B(M.paper).cyl((x, y, 0.57), 0.012, 0.03, segs=6)
+        a = R.uniform(0, 2 * PI)
+        loops.append([(x, y, 0.58), (x + math.cos(a) * 0.08, y + math.sin(a) * 0.08, 0.6), (x + math.cos(a) * 0.14, y + math.sin(a) * 0.14, 0.55)])
+    tubes('rubbers', loops, 0.004, rubber, P)
+    # 吊るしたヨーヨー
+    tubes('line', [[(-1.8, BY - 0.3, 2.3), (0, BY - 0.3, 2.25), (1.8, BY - 0.3, 2.3)]], 0.004, M.black, P)
+    for i in range(9):
+        x = -1.6 + i * 0.4
+        col = plastic(BALLOON_COLS[(i + 3) % len(BALLOON_COLS)], 0.25)
+        B(col).sphere((x, BY - 0.3, 1.9), 0.09, segs=14, rings=10)
+        tubes('hang', [[(x, BY - 0.3, 2.25), (x, BY - 0.3, 2.1), (x, BY - 0.3, 1.99)]], 0.003, rubber, P)
+    # こよりの束
+    for i in range(10):
+        B(M.paper).cyl((1.62 + R.uniform(-0.03, 0.03), FY + 0.16 + R.uniform(-0.03, 0.03), 0.7), 0.004, 0.28, segs=4, rot=(R.uniform(-0.2, 0.2), R.uniform(-0.2, 0.2), 0))
+    price_card(P, -1.6, cy - 0.62, z=0.62)
+    B.done()
 
-    def mask_fn(u, v):
-        px = (u - 0.5) * 2; pz = (v - 0.5) * 2
-        r2 = px * px + pz * pz * 0.9
-        depth = 0.075 * math.sqrt(max(0.0, 1 - 0.8 * r2))
-        depth += 0.025 * math.exp(-(px * px + (pz + 0.05) ** 2) / 0.025)
-        return (px * 0.13, -depth, pz * 0.16)
-    for row, z in enumerate((2.45, 1.95, 1.45)):
-        for c in range(6):
-            x = -1.5 + c * 0.6
-            k = (row * 6 + c) % 8
-            cyl('peg', 0.006, 0.06, (x, BY - 0.2, z + 0.17), M.steel, P, segs=6, rot=(PI / 2, 0, 0))
-            grid('mask', 16, 20, mask_fn, mat('Mask_%d' % k, (1, 1, 1), rough=0.35), P, loc=(x, BY - 0.2, z))
+
+def goods_katanuki():
+    """型抜き：カウンターに型抜きの板と針、奥に見本の板。"""
+    P = root('Goods_katanuki')
+    B = Batches('kata', P)
+    candy = food('KataCandy', (0.96, 0.82, 0.86), rough=0.7)
+    candyw = food('KataCandyW', (0.97, 0.95, 0.9), rough=0.7)
+    for i in range(8):
+        x = -1.5 + (i % 4) * 0.36; y = FY + 0.2 + (i // 4) * 0.2
+        B(candy if i % 2 else candyw, smooth=False).cube((x, y, TOP + 0.006), (0.14, 0.14, 0.012), rot=(0, 0, R.uniform(-0.2, 0.2)))
+    # 針の入ったコップ
+    lathe('needle_cup', [(0.0, 0), (0.04, 0), (0.045, 0.08)], M.glass, P, loc=(0.2, FY + 0.3, TOP), segs=16, cap_bottom=True)
+    for i in range(8):
+        a = i * 0.8
+        B(M.steel).cyl((0.2 + math.cos(a) * 0.015, FY + 0.3 + math.sin(a) * 0.015, TOP + 0.09), 0.002, 0.14, segs=4, rot=(math.cos(a) * 0.2, math.sin(a) * 0.2, 0))
+        B(M.redpaint).sphere((0.2 + math.cos(a) * 0.03, FY + 0.3 + math.sin(a) * 0.03, TOP + 0.16), 0.008, segs=6, rings=4)
+    # 見本の板（背面の棚）
+    for z in (1.28, 1.73, 2.18):
+        for i in range(7):
+            x = -1.5 + i * 0.5
+            B(candy if (i + int(z * 10)) % 2 else candyw, smooth=False).cube((x, BY - 0.42, z + 0.09), (0.16, 0.02, 0.16), rot=(0.15, 0, 0))
+    # 練習用の作業台と箱
+    for i in range(3):
+        box('kata_box', (0.4, 0.3, 0.12), (0.9 + i * 0.32, FY + 0.33, TOP + 0.06 + i * 0.0), M.card, P, bevel=0.005)
+    price_card(P, -0.5, FY + 0.15)
+    B.done()
+
+
+def goods_kantaoshi():
+    """缶倒し：奥の台に積んだ缶、手前のかごにボール。"""
+    P = root('Goods_kantaoshi')
+    B = Batches('kan', P)
+    box('kan_table', (1.6, 0.5, 0.9), (0, BY - 0.6, 0.6), M.dark, P, grain=0, bevel=0.01)
+    grid('kan_cloth', 20, 4, lambda u, v: (-0.82 + 1.64 * u, BY - 0.86, 0.16 + 0.9 * v), mat('KanCloth', (0.6, 0.05, 0.05), rough=0.9, normal='fabric_normal', double=True), P)
+    cols = [(0.8, 0.1, 0.08), (0.1, 0.35, 0.8), (0.1, 0.6, 0.25), (0.95, 0.6, 0.1)]
+    zt = 1.05
+    for row, n in enumerate((4, 3, 2, 1)):
+        for i in range(n):
+            x = (i - (n - 1) / 2) * 0.15
+            z = zt + row * 0.2
+            B(M.steel).cyl((x, BY - 0.6, z + 0.1), 0.065, 0.2, segs=16)
+            B(plastic(cols[(i + row) % 4], 0.4)).cyl((x, BY - 0.6, z + 0.1), 0.067, 0.12, segs=16)
+    # ボールのかご
+    lathe('kan_basket', [(0.0, 0), (0.16, 0), (0.2, 0.16), (0.21, 0.17)], M.bamboo, P, loc=(1.3, FY + 0.33, TOP), segs=20, cap_bottom=True)
+    for i in range(6):
+        B(M.paper).sphere((1.3 + R.uniform(-0.09, 0.09), FY + 0.33 + R.uniform(-0.09, 0.09), TOP + 0.14 + i * 0.01), 0.045, segs=12, rings=8)
+    # 横の棚に景品
+    for z in (1.28, 1.73, 2.18):
+        xs = [-1.65 + i * 0.3 for i in range(3)] + [1.0 + i * 0.3 for i in range(3)]
+        scatter_prizes(B, xs, BY - 0.38, z, int(z * 7))
+    price_card(P, -1.4, FY + 0.15)
+    B.done()
+
+
+def goods_taiko():
+    """祭り太鼓：台にのせた大きな太鼓とばち、棚に小さな太鼓。"""
+    P = root('Goods_taiko')
+    B = Batches('taiko', P)
+    body = food('TaikoBody', (0.42, 0.16, 0.06), rough=0.35, coat=0.5)
+    skin = food('TaikoSkin', (0.92, 0.86, 0.72), rough=0.7)
+    # 台
+    for sx in (-1, 1):
+        box('taiko_leg', (0.08, 0.5, 0.9), (sx * 0.35, 0.1, 0.6), M.wood, P, grain=2)
+    box('taiko_base', (0.9, 0.6, 0.08), (0, 0.1, 0.19), M.dark, P)
+    # 胴（前を向く）
+    lathe('taiko_body', [(0.42, -0.32), (0.5, -0.16), (0.53, 0), (0.5, 0.16), (0.42, 0.32)], body, P, loc=(0, 0.1, 1.55), rot=(PI / 2, 0, 0), segs=32)
+    for sy in (-1, 1):
+        cyl('taiko_skin', 0.42, 0.01, (0, 0.1 + sy * 0.325, 1.55), skin, P, segs=32, rot=(PI / 2, 0, 0))
+        for i in range(24):
+            a = i * 2 * PI / 24
+            B(food('Tack', (0.75, 0.6, 0.3), rough=0.3)).sphere((math.cos(a) * 0.4, 0.1 + sy * 0.33, 1.55 + math.sin(a) * 0.4), 0.012, segs=6, rings=4)
+    # 巴（前の皮）
     for k in range(3):
-        grid('mask_flat', 10, 12, mask_fn, mat('Mask_%d' % (k + 3), (1, 1, 1), rough=0.35), P, loc=(-1.4 + k * 0.35, FY + 0.35, TOP + 0.02),
-             rot=(-PI / 2 + 0.15, 0, R.uniform(-0.3, 0.3)))
-    box('pw_block', (0.7, 0.16, 0.1), (0.9, FY + 0.35, TOP + 0.05), M.styro, P, bevel=0.004)
-    for k in range(5):
-        empty('PW_%d' % k, P, (0.65 + k * 0.125, FY + 0.35, TOP + 0.1))
-    price_card(P, -0.35, FY + 0.15)
+        a = k * 2 * PI / 3
+        B(M.redpaint).cyl((math.cos(a) * 0.12, 0.1 - 0.335, 1.55 + math.sin(a) * 0.12), 0.07, 0.006, segs=16, rot=(PI / 2, 0, 0))
+    # ばち
+    for sx in (-1, 1):
+        B(M.light).cyl((sx * 0.25 + 1.2, FY + 0.3, TOP + 0.02), 0.015, 0.4, segs=8, rot=(0, PI / 2, sx * 0.3))
+    # 棚の小さな太鼓
+    for z in (1.28, 1.73):
+        for i in range(5):
+            x = -1.5 + i * 0.75
+            lathe('small_taiko', [(0.08, -0.06), (0.1, 0), (0.08, 0.06)], body, P, loc=(x, BY - 0.38, z + 0.1), rot=(PI / 2, 0, 0), segs=16)
+            B(skin).cyl((x, BY - 0.38 - 0.062, z + 0.1), 0.08, 0.004, segs=16, rot=(PI / 2, 0, 0))
+    price_card(P, -1.3, FY + 0.15)
     B.done()
 
+
+def goods_smartball():
+    """スマートボール：カウンターに傾いた台が3台。ガラスの下に白い玉とくぎ、まわりに電球。"""
+    P = root('Goods_smartball')
+    B = Batches('smart', P)
+    board = food('SmartBoard', (0.15, 0.4, 0.75), rough=0.4)
+    for k, x in enumerate((-1.25, 0, 1.25)):
+        g = empty('smart_machine', P, (x, FY + 0.45, TOP + 0.02))
+        g.rotation_euler = (0.35, 0, 0)
+        box('frame', (0.9, 0.62, 0.06), (0, 0, 0.03), M.wood, g, bevel=0.01)
+        box('field', (0.8, 0.52, 0.01), (0, 0, 0.065), board, g, bevel=0.0)
+        box('glass', (0.82, 0.54, 0.005), (0, 0, 0.1), M.glass, g, bevel=0.0)
+        for sx in (-1, 1):
+            box('rail', (0.04, 0.62, 0.06), (sx * 0.43, 0, 0.09), M.wood, g, bevel=0.005)
+        box('rail_t', (0.9, 0.04, 0.06), (0, 0.29, 0.09), M.wood, g, bevel=0.005)
+        for i in range(36):
+            px = -0.34 + (i % 9) * 0.085 + (0.04 if (i // 9) % 2 else 0)
+            py = -0.18 + (i // 9) * 0.11
+            cyl('pin', 0.004, 0.03, (px, py, 0.08), M.steel, g, segs=4)
+        for i in range(5):
+            cyl('hole', 0.03, 0.004, (-0.3 + i * 0.15, 0.02 + (i % 2) * 0.12, 0.072), plastic((0.95, 0.8, 0.1), 0.3), g, segs=12)
+        for i in range(8):
+            sphere('ball', 0.016, (R.uniform(-0.3, 0.3), R.uniform(-0.2, 0.2), 0.087), M.paper, g, segs=8, rings=6)
+        for i in range(10):
+            sphere('bulb', 0.014, (-0.42 + i * 0.093, 0.31, 0.13), M.bulb, g, segs=8, rings=6)
+    # 背面の景品
+    for z in (1.28, 1.73, 2.18):
+        xs = [-1.55 + i * 0.39 + R.uniform(-0.04, 0.04) for i in range(9)]
+        scatter_prizes(B, xs, BY - 0.38, z, int(z * 13))
+    price_card(P, 1.75, FY + 0.15, rotz=0.3)
+    B.done()
+
+
+def goods_fusen():
+    """風船割り：奥の板に風船がずらり、カウンターにダーツ。"""
+    P = root('Goods_fusen')
+    B = Batches('fusen', P)
+    box('fusen_board', (3.4, 0.05, 1.5), (0, BY - 0.25, 1.75), M.light, P, grain=0, bevel=0.01)
+    box('fusen_frame', (3.55, 0.04, 1.62), (0, BY - 0.2, 1.75), M.dark, P, grain=0, bevel=0.0)
+    for r_ in range(5):
+        for c in range(11):
+            x = -1.5 + c * 0.3 + (0.15 if r_ % 2 else 0)
+            if x > 1.6:
+                continue
+            z = 1.15 + r_ * 0.29
+            col = plastic(BALLOON_COLS[(r_ * 3 + c) % len(BALLOON_COLS)], 0.2)
+            B(col).sphere((x, BY - 0.36, z), 0.11, segs=14, rings=10, scale=(0.9, 0.85, 1.05))
+            B(col).cyl((x, BY - 0.36, z - 0.12), 0.012, 0.025, segs=6, r2=0.004)
+    # ダーツ
+    for i in range(6):
+        g = empty('dart', P, (-1.4 + i * 0.12, FY + 0.32, TOP + 0.015))
+        g.rotation_euler = (0, 0, R.uniform(-0.3, 0.3))
+        cyl('dart_body', 0.008, 0.16, (0, 0, 0), M.redpaint, g, segs=8, rot=(PI / 2, 0, 0))
+        cyl('dart_tip', 0.002, 0.05, (0, -0.1, 0), M.steel, g, segs=4, rot=(PI / 2, 0, 0))
+        grid('dart_fin', 1, 1, lambda u, v: ((u - 0.5) * 0.05, 0.08 + v * 0.05, 0), plastic((1.0, 0.85, 0.1), 0.4), g, smooth=False)
+    price_card(P, 1.4, FY + 0.15)
+    B.done()
 
 # ======================================================== props
 def lantern():
@@ -920,8 +833,8 @@ def pinwheel():
 # ======================================================== build & export
 materials()
 stall_frame()
-for fn in (goods_shateki, goods_kakigori, goods_takoyaki, goods_yakisoba, goods_ringoame, goods_wataame,
-           goods_kingyo, goods_kujibiki, goods_chocobanana, goods_omen):
+for fn in (goods_shateki, goods_wanage, goods_yoyo, goods_katanuki, goods_kantaoshi, goods_taiko,
+           goods_kingyo, goods_kujibiki, goods_smartball, goods_fusen):
     fn(); print('built', fn.__name__)
 lantern(); lantern_pole(); gate(); yagura(); barrel(); crate(); bench(); bucket(); toro(); nobori(); fence()
 tree('Tree_0', 1, 6.5); tree('Tree_1', 2, 5.5); tree('Tree_2', 3, 7.5)

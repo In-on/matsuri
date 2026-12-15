@@ -16,11 +16,15 @@ import { buildSky, MOON_DIR } from './world/sky.js';
 import { StallManager } from './stalls/StallManager.js';
 import { Colliders } from './systems/colliders.js';
 import { FirstPersonController } from './player/FirstPersonController.js';
-import { setupTouch, goFullscreenLandscape } from './player/touch.js';
+import { setupTouch } from './player/touch.js';
+import { view, goFullscreenLandscape } from './viewport.js';
 import { Hud } from './systems/hud.js';
-import { Minigames, kujibikiGame } from './systems/minigames.js';
 import { Interaction } from './systems/interaction.js';
 import { Audio } from './systems/audio.js';
+import { GameHost } from './games/engine.js';
+import { Sfx } from './games/sfx.js';
+import { PrizeBag } from './games/prizes.js';
+import { GAMES } from './games/index.js';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
@@ -44,7 +48,7 @@ await loadFonts();
 // アンチエイリアスはポストエフェクトの描画先（下の composer）でかける。
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1 : 1.25));
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(view.w, view.h);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = !isTouch;
@@ -60,7 +64,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.1;
 
-const camera = new THREE.PerspectiveCamera(isTouch ? 74 : 68, innerWidth / innerHeight, 0.05, 600);
+const camera = new THREE.PerspectiveCamera(isTouch ? 74 : 68, view.w / view.h, 0.05, 600);
 
 // ---------------------------------------------------------------- assets & world
 const assets = new Assets();
@@ -106,54 +110,75 @@ const toggleSound = () => { audio.start(); audio.setMuted(!audio.muted); showSou
 soundBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleSound(); });
 addEventListener('keydown', (e) => { if (e.code === 'KeyM') toggleSound(); });
 
-const minigames = new Minigames(hud);
-minigames.register('kujibiki', kujibikiGame);
-const interaction = new Interaction(stalls, controller, hud, minigames);
+// ---------------------------------------------------------------- minigames & prizes
+const bag = new PrizeBag();
+const sfx = new Sfx(audio);
+let touchCtl = null;
+const pausePlayer = () => {
+  controller.enabled = false; controller.keys.clear(); controller.vel.set(0, 0, 0);
+  controller.stick.x = controller.stick.y = 0; controller.stick.run = false;
+  touchCtl?.reset();
+  controller.unlock();
+};
+const resumePlayer = () => {
+  controller.enabled = true;
+  if (!isTouch && started) controller.lock();
+};
+const games = new GameHost({ audio, sfx, bag, onOpen: pausePlayer, onClose: () => { resumePlayer(); interaction.reset(); } });
+bag.onOpen = () => { audio.start(); pausePlayer(); };
+bag.onClose = () => { if (!games.active) resumePlayer(); };
+// 屋台を調べる → ミニゲームを開く
+const launcher = {
+  launch(stall) {
+    const def = GAMES[stall.minigame];
+    if (def) games.open(def, stall.label);
+    else hud.toast('この屋台は準備中です');
+  },
+};
+const interaction = new Interaction(stalls, controller, hud, launcher);
+const busy = () => games.active || bag.isOpen || hud.modalOpen;
 
 const act = () => {
-  if (hud.modalOpen || !interaction.current) return;
-  controller.enabled = false;
-  controller.unlock();
+  if (busy() || !interaction.current) return;
+  audio.start();
   audio.pop();
   interaction.trigger();
 };
-hud.onModalClose = () => {
-  controller.enabled = true;
-  if (!isTouch) controller.lock();
-};
+hud.onModalClose = resumePlayer;
 addEventListener('keydown', (e) => {
-  if (e.code === 'KeyE' || e.code === 'Enter') { if (!hud.modalOpen && started) act(); }
-  if (e.code === 'Escape' && hud.modalOpen) hud.closeModal();
+  if (e.code === 'KeyE' || e.code === 'Enter') { if (!busy() && started) act(); }
+  if (e.code === 'KeyB' && started && !games.active) { if (bag.isOpen) bag.close(); else bag.open(); }
+  if (e.code === 'Escape') { if (bag.isOpen) bag.close(); else if (hud.modalOpen) hud.closeModal(); }
 });
-if (isTouch) setupTouch(controller, { onAct: act });
+if (isTouch) touchCtl = setupTouch(controller, { onAct: act, isBlocked: busy });
 
 // ---------------------------------------------------------------- post processing
 // 描画先：PC だけ MSAA でふちのギザギザを取る。スマホは負荷を優先してなし。
-const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: isTouch ? 0 : 4 });
+const rt = new THREE.WebGLRenderTarget(view.w, view.h, { type: THREE.HalfFloatType, samples: isTouch ? 0 : 4 });
 const composer = new EffectComposer(renderer, rt);
 composer.addPass(new RenderPass(scene, camera));
 // 提灯の光のにじみ。スマホは 1/4 の解像度で計算する
 const bloomDiv = isTouch ? 4 : 2;
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / bloomDiv, innerHeight / bloomDiv), 0.55, 0.55, 0.85);
+const bloom = new UnrealBloomPass(new THREE.Vector2(view.w / bloomDiv, view.h / bloomDiv), 0.55, 0.55, 0.85);
 const bloomSetSize = bloom.setSize.bind(bloom);   // 自前で 1/2 にするので、残りの分だけ縮める
 bloom.setSize = (w, h) => bloomSetSize(Math.round(w * 2 / bloomDiv), Math.round(h * 2 / bloomDiv));
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
 function resize() {
-  camera.aspect = innerWidth / innerHeight;
+  camera.aspect = view.w / view.h;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  composer.setSize(innerWidth, innerHeight);
+  renderer.setSize(view.w, view.h);
+  composer.setSize(view.w, view.h);
 }
-addEventListener('resize', resize);
+view.onChange(resize);
 
 // ---------------------------------------------------------------- start
 const start = document.getElementById('start');
 let started = false;
 if (isTouch) {
   document.getElementById('keys').innerHTML =
-    '<b>左側をなぞる</b><span>歩く（大きく倒すと走る）</span><b>右側をなぞる</b><span>見まわす</span><b>調べる</b><span>屋台をのぞく</span>';
+    '<b>左側をなぞる</b><span>歩く（大きく倒すと走る）</span><b>右側をなぞる</b><span>見まわす</span><b>調べる</b><span>屋台のミニゲームで遊ぶ</span><b>🎁 景品</b><span>集めた景品を見る</span>';
   start.querySelector('.go').textContent = 'タップで入場';
 }
 hud.setLoading(null);
@@ -162,10 +187,11 @@ start.addEventListener('click', () => {
   start.hidden = true;
   started = true;
   audio.start();
-  if (isTouch) goFullscreenLandscape(); else controller.lock();
+  goFullscreenLandscape();
+  if (!isTouch) controller.lock();
 });
 controller.onLockChange = (locked) => {
-  if (!locked && started && !hud.modalOpen && !isTouch) {
+  if (!locked && started && !busy() && !isTouch) {
     start.querySelector('.go').textContent = 'クリックで再開';
     start.hidden = false;
   }
@@ -177,8 +203,10 @@ const shadowAt = new THREE.Vector2(Infinity, Infinity);
 let t = 0;
 const clock = new THREE.Clock();
 const moonOffset = MOON_DIR.clone().multiplyScalar(50);
-renderer.setAnimationLoop(() => {
+function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
+  // ミニゲーム中は 3D の通りを描かない（電池と処理を節約）
+  if (games.active) return;
   t += dt;
   if (started) controller.update(dt); else controller._apply(0);
   interaction.update();
@@ -207,7 +235,8 @@ renderer.setAnimationLoop(() => {
   audio.update(THREE.MathUtils.clamp((entranceGateZ - z) / (entranceGateZ - barrierZ), 0, 1));
 
   composer.render();
-});
+}
+renderer.setAnimationLoop(frame);
 
 // 開発用：コンソールから屋台を操作できるように公開
-window.festival = { scene, camera, renderer, stalls, minigames, controller, colliders, LAYOUT, street, audio };
+window.festival = { frame, scene, camera, renderer, stalls, games, bag, GAMES, controller, colliders, LAYOUT, street, audio, interaction };

@@ -10,35 +10,35 @@ export const STALL_TYPES = {
     hideShelves: true, flag: 'target', price: ['5発 300円', 'コルク銃'], light: 0xffb27a,
     game: 'コルク銃でひな壇の景品を撃ち落とす。',
   },
-  kakigori: {
-    label: 'かき氷', sign: { bg: '#1d5fb4', fg: '#ffffff', icon: 'snow', sub: 'シロップかけ放題' },
-    roof: [BLUE, WHITE], back: { plain: '#d9e4f0' }, side: [BLUE, WHITE], counter: [BLUE, WHITE],
-    flag: 'koori', price: ['1杯 400円', 'いちご・ブルーハワイ'], light: 0xfff0d8,
-    game: '氷を削ってシロップをかける。',
+  wanage: {
+    label: '輪投げ', sign: { bg: '#2a8a3a', fg: '#ffffff', stroke: '#0a2a10', icon: 'star', sub: '入った景品をプレゼント' },
+    roof: ['#2a8a3a', WHITE], back: { plain: '#1e2a1a' }, side: ['#2a8a3a', WHITE], counter: ['#2a8a3a', WHITE],
+    hideShelves: true, price: ['輪8本 300円'], light: 0xfff0d0,
+    game: '輪を投げて、景品の棒に入れる。',
   },
-  takoyaki: {
-    label: 'たこ焼き', sign: { bg: '#f0bd22', fg: '#c21d16', stroke: '#3a1a08', sub: '大粒・関西風' },
+  yoyo: {
+    label: 'ヨーヨー釣り', sign: { bg: '#e0508a', fg: '#ffffff', stroke: '#5a0a2a', sub: 'こより1本' },
+    roof: ['#e0508a', WHITE], back: { plain: '#f3e0ea' }, side: ['#8fc7f0', WHITE], counter: ['#e0508a', WHITE],
+    hideCounter: true, hideShelves: true, price: ['1回 300円'], light: 0xfff4e6,
+    game: 'こよりが切れる前にヨーヨーを釣る。',
+  },
+  katanuki: {
+    label: '型抜き', sign: { bg: '#f4e6d0', fg: '#b81a14', stroke: '#3a1a08', sub: '成功で賞品' },
     roof: [RED, WHITE], back: { plain: '#3a2a20' }, side: [RED, WHITE], counter: [RED, WHITE],
-    price: ['8個 500円'], light: 0xffa860,
-    game: 'ピックで生地を返してまん丸に焼く。',
+    price: ['1枚 200円', 'ぬけたら賞品'], light: 0xffd8a8,
+    game: '針で型をくりぬく。',
   },
-  yakisoba: {
-    label: 'やきそば', sign: { bg: '#1c1a18', fg: '#ffcf3a', stroke: '#000000', sub: 'ソース味' },
-    roof: ['#d9631a', WHITE], back: { plain: '#2a2420' }, side: ['#d9631a', WHITE], counter: ['#d9631a', WHITE],
-    price: ['1パック 500円'], light: 0xffa860,
-    game: '鉄板で麺と野菜を炒める。',
+  kantaoshi: {
+    label: '缶倒し', sign: { bg: '#1b4fa0', fg: '#ffe14d', stroke: '#0a1a40', sub: '全部落とせば大当たり' },
+    roof: [BLUE, '#f0bd22'], back: { plain: '#2a2420' }, side: [BLUE, WHITE], counter: [BLUE, '#f0bd22'],
+    price: ['3球 300円'], light: 0xffe0b0,
+    game: 'ボールを投げて缶を台から落とす。',
   },
-  ringoame: {
-    label: 'りんご飴', sign: { bg: '#fbf4e8', fg: '#c40d1e', icon: 'apple', sub: '国産りんご' },
-    roof: [RED, WHITE], back: { plain: '#f3e7e0' }, side: [RED, WHITE], counter: [RED, WHITE],
-    price: ['りんご飴 500円', 'いちご飴 400円'], light: 0xffd2b0,
-    game: '好きな飴を選ぶ。',
-  },
-  wataame: {
-    label: 'わたあめ', sign: { bg: '#f589b6', fg: '#ffffff', stroke: '#8a1d4a', sub: 'ふわふわ' },
-    roof: ['#f589b6', WHITE], back: { plain: '#f7e6ef' }, side: ['#8fc7f0', WHITE], counter: ['#f589b6', WHITE],
-    hideShelves: true, price: ['1袋 600円'], light: 0xfff0e0,
-    game: '割りばしに綿を巻き取る。',
+  taiko: {
+    label: '祭り太鼓', sign: { bg: '#1c1a18', fg: '#ffcf3a', stroke: '#000000', sub: 'リズムでたたけ' },
+    roof: ['#d9631a', WHITE], back: { plain: '#2a2018' }, side: ['#d9631a', WHITE], counter: ['#d9631a', WHITE],
+    price: ['1曲 300円'], light: 0xffa860,
+    game: '流れてくる音符に合わせて太鼓をたたく。',
   },
   kingyo: {
     label: '金魚すくい', sign: { bg: '#1b86b8', fg: '#ffffff', icon: 'fish', sub: 'ポイ1枚' },
@@ -52,16 +52,16 @@ export const STALL_TYPES = {
     price: ['1回 500円', 'はずれなし'], light: 0xffe0b0,
     game: '紐を1本選んで引く。',
   },
-  chocobanana: {
-    label: 'チョコバナナ', sign: { bg: '#4a2414', fg: '#ffe27a', stroke: '#1a0a04', sub: 'じゃんけんでもう1本' },
-    roof: ['#f0bd22', '#5a3220'], back: { plain: '#f3e6cf' }, side: ['#f0bd22', WHITE], counter: ['#f0bd22', '#5a3220'],
-    price: ['1本 300円'], light: 0xffd8a8,
-    game: 'じゃんけんで勝てばもう1本。',
-  },
-  omen: {
-    label: 'お面', sign: { bg: '#4f2585', fg: '#ffffff', sub: '縁日の定番' },
+  smartball: {
+    label: 'スマートボール', sign: { bg: '#4f2585', fg: '#ffffff', stroke: '#1a0a30', sub: '昭和なつかし' },
     roof: ['#4f2585', WHITE], back: { plain: '#2a2218' }, side: ['#4f2585', WHITE], counter: ['#4f2585', WHITE],
-    hideShelves: true, price: ['1つ 800円'], light: 0xfff0d8,
-    game: '好きなお面を選ぶ。',
+    price: ['玉15個 300円'], light: 0xfff0d8,
+    game: 'ばねで玉を打ち、穴に入れる。',
+  },
+  fusen: {
+    label: '風船割り', sign: { bg: '#f589b6', fg: '#ffffff', stroke: '#8a1d4a', sub: 'ダーツ10本' },
+    roof: ['#f589b6', WHITE], back: { plain: '#3a2030' }, side: ['#8fc7f0', WHITE], counter: ['#f589b6', WHITE],
+    hideShelves: true, price: ['10本 300円'], light: 0xfff0e0,
+    game: 'ダーツで風船を割る。',
   },
 };

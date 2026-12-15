@@ -4,10 +4,10 @@
 // ブラウザの決まりで、最初のタップ／クリックの中で start() を呼ぶまで音は出ない。
 
 const D5 = 587.33;                       // 篠笛の基準音（レ）
-const hz = (semi) => D5 * Math.pow(2, semi / 12);
+export const hz = (semi) => D5 * Math.pow(2, semi / 12);
 
 // 陽音階（レ ミ ソ ラ シ）でつくったオリジナルの旋律。[半音（D5 から）, 長さ（8分音符いくつ）]、null は休み。
-const PHRASES = {
+export const PHRASES = {
   A: [[12, 2], [14, 1], [12, 1], [9, 2], [7, 2], [9, 1], [12, 1], [9, 1], [7, 1], [5, 4],
       [7, 2], [9, 1], [7, 1], [5, 2], [2, 2], [0, 6], [null, 2]],
   B: [[5, 2], [7, 2], [9, 2], [12, 2], [14, 3], [12, 1], [9, 2], [12, 2],
@@ -15,8 +15,8 @@ const PHRASES = {
   C: [[12, 1], [14, 1], [17, 2], [14, 2], [12, 2], [9, 2], [12, 1], [9, 1], [7, 4],
       [5, 1], [7, 1], [9, 2], [7, 1], [5, 1], [2, 2], [0, 6], [null, 2]],
 };
-const ORDER = ['A', 'B', 'A', 'C'];
-const EIGHTH = 60 / 116 / 2;             // 116 BPM
+export const ORDER = ['A', 'B', 'A', 'C'];
+export const EIGHTH = 60 / 116 / 2;             // 116 BPM
 // 1小節（8分音符×8）ごとのリズム。1 = 強く、0.5 = 弱く、0 = なし
 const TAIKO = [[1, 0, 0, 0.6, 0, 0, 1, 0], [1, 0, 0, 0.6, 0, 0, 1, 0], [1, 0, 0, 0.6, 0, 0, 1, 0], [1, 0, 0.7, 0.8, 0.9, 0, 1, 0.6]];
 
@@ -64,11 +64,13 @@ export class Audio {
     if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.05);
   }
 
-  /** 毎フレーム：広場への近さで BGM の音量とこもり具合を変える */
+  /** 毎フレーム：広場への近さで BGM の音量とこもり具合を変える。ミニゲーム中は控えめにする */
   update(near) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.bgm.gain.setTargetAtTime(0.16 + near * 0.26, t, 0.3);
+    const duck = this.musicOff ? 0 : this.inGame ? 0.35 : 1;
+    this.bgm.gain.setTargetAtTime((0.16 + near * 0.26) * duck, t, 0.3);
+    this.amb.gain.setTargetAtTime(this.inGame ? 0.1 : 0.22, t, 0.4);
     this.bgmLP.frequency.setTargetAtTime(1600 + near * 6000, t, 0.3);
   }
 
@@ -119,6 +121,11 @@ export class Audio {
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
     o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.25);
   }
+
+  /** ミニゲーム用：太鼓（dest に出す） */
+  drum(t, v, dest) { this._taiko(t, v, dest); }
+  /** ミニゲーム用：篠笛の1音 */
+  flute(f, t, dur, dest) { const b = this.bgm; if (dest) this.bgm = dest; try { this._flute(f, t, dur); } finally { this.bgm = b; } }
 
   /** 通行止めに来たとき：固い音は鳴らさない */
   chain() {}
@@ -176,16 +183,17 @@ export class Audio {
     if (!ctx || ctx.state !== 'running') return;
     const ahead = ctx.currentTime + 0.3;
     if (s.noteT < ctx.currentTime - 1) { s.noteT = s.beatT = ctx.currentTime + 0.1; }  // タブが裏に回っていたとき
+    const play = !this.musicOff;   // 太鼓のミニゲーム中は、通りの祭囃子を止める
     while (s.noteT < ahead) {
       const n = s.notes[s.ni];
-      if (n.semi !== null) this._flute(hz(n.semi), s.noteT, n.len * EIGHTH);
+      if (play && n.semi !== null) this._flute(hz(n.semi), s.noteT, n.len * EIGHTH);
       s.noteT += n.len * EIGHTH;
       s.ni = (s.ni + 1) % s.notes.length;
     }
     while (s.beatT < ahead) {
       const bar = Math.floor(s.beat / 8) % 4, i = s.beat % 8;
       const tk = TAIKO[bar][i];
-      if (tk) this._taiko(s.beatT, tk);   // 固い音（鉦・締太鼓）は使わず、笛とやわらかい大太鼓だけ
+      if (play && tk) this._taiko(s.beatT, tk);   // 固い音（鉦・締太鼓）は使わず、笛とやわらかい大太鼓だけ
       s.beatT += EIGHTH;
       s.beat++;
     }
@@ -225,17 +233,17 @@ export class Audio {
   }
 
   /** 大太鼓「ドン」 */
-  _taiko(t, v) {
+  _taiko(t, v, dest = this.bgm) {
     const ctx = this.ctx;
     const o = ctx.createOscillator(); o.type = 'sine';
     o.frequency.setValueAtTime(115, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.18);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.7 * v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-    o.connect(g).connect(this.bgm); o.start(t); o.stop(t + 0.55);
+    o.connect(g).connect(dest); o.start(t); o.stop(t + 0.55);
     const n = ctx.createBufferSource(); n.buffer = this.noise;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
     const ng = ctx.createGain(); ng.gain.setValueAtTime(0.25 * v, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-    n.connect(lp).connect(ng).connect(this.bgm); n.start(t, Math.random(), 0.1);
+    n.connect(lp).connect(ng).connect(dest); n.start(t, Math.random(), 0.1);
   }
 
   // ---------------------------------------------------------------- utils

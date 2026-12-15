@@ -13,7 +13,8 @@ export class FirstPersonController {
     this.locked = false;
     this.dragging = false;
     this.stick = { x: 0, y: 0 };      // タッチのスティック入力（-1..1）
-    this.walk = 1.9; this.run = 3.6;   // 人混みを歩くくらいの速さ（m/秒）
+    this.walk = 1.9; this.run = 5.0;   // 歩きは人混みくらい、走りは元の速さ（m/秒）
+    this.running = false;
     this.bob = 0;
     this.sensitivity = 0.0022;
     this.onLockChange = () => {};
@@ -65,14 +66,16 @@ export class FirstPersonController {
       s = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
       running = k.has('ShiftLeft') || k.has('ShiftRight');
       f += -this.stick.y; s += this.stick.x;
-      if (Math.hypot(this.stick.x, this.stick.y) > 0.92) running = true;
+      // スティックは「どれだけ大きく倒したか」（向きに関係なく）で走るかを決める
+      if (this.stick.run) running = true;
     }
     const mag = Math.hypot(f, s);
     if (mag > 1) { f /= mag; s /= mag; }
+    this.running = running && mag > 0.1;
     const speed = running ? this.run : this.walk;
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     const tx = (-sin * f + cos * s) * speed, tz = (-cos * f - sin * s) * speed;
-    const a = 1 - Math.exp(-10 * dt);
+    const a = 1 - Math.exp(-(running ? 7 : 10) * dt);
     this.vel.x += (tx - this.vel.x) * a;
     this.vel.z += (tz - this.vel.z) * a;
     this.pos.x += this.vel.x * dt;

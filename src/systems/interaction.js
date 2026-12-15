@@ -27,7 +27,7 @@ export class Interaction {
       this.current?.setHighlight(false);
       best?.setHighlight(true);
       this.current = best;
-      this.hud.showPrompt(best ? `${best.label}をのぞく` : null);
+      this.hud.showPrompt(best ? `${best.label}で遊ぶ` : null);
     }
   }
 

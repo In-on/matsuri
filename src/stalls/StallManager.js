@@ -25,7 +25,7 @@ export class StallManager {
     return true;
   }
 
-  /** 例: move('kakigori-1', { side: 'left', slot: 2 }) */
+  /** 例: move('wanage-1', { side: 'left', slot: 2 }) */
   move(id, change) {
     const s = this.stalls.get(id);
     if (!s) return null;
