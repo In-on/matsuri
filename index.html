@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>お祭り入口通り</title>
+<meta name="claude:search" content="日本の夏祭りをテーマにした一人称視点の3Dゲームステージ。提灯が灯る夜の石畳の通りを歩き、射的・かき氷・たこ焼き・金魚すくいなど左右に並ぶ屋台に近づいて調べられる。通りの奥には櫓のあるお祭り広場への門がある。ローポリ調の暖かい夜景の縁日ウォークスルー。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@800&family=Yuji+Syuku&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff6e6;--night:#120f26;--lamp:#ffb347;--red:#e0372a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:16px/1.5 "Zen Maru Gothic",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{display:block}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0}
+.hud{position:fixed;inset:0;pointer-events:none}
+#crosshair{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;opacity:.7;box-shadow:0 0 6px #000}
+#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);padding:10px 18px;border-radius:999px;background:rgba(18,12,30,.78);border:2px solid var(--lamp);font-weight:700;white-space:nowrap;opacity:0;transition:opacity .15s}
+#prompt.on{opacity:1}
+#prompt kbd{display:inline-block;min-width:1.7em;margin-right:8px;padding:0 6px;border-radius:6px;background:var(--lamp);color:#2a1406;font:inherit;text-align:center}
+#toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);padding:12px 22px;border-radius:14px;background:rgba(18,12,30,.85);font-weight:700;opacity:0;transition:opacity .3s;text-align:center;max-width:90vw}
+#toast.on{opacity:1}
+#help{position:absolute;left:16px;bottom:14px;font-size:13px;opacity:.75;text-shadow:0 1px 3px #000}
+#start,#loading{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,rgba(70,30,20,.55),rgba(10,8,24,.9));pointer-events:auto;cursor:pointer;padding:16px}
+#loading{cursor:default;z-index:5;font-size:18px}
+.card{max-width:460px;text-align:center}
+.card h1{margin:0 0 6px;font:400 clamp(36px,8vw,52px)/1.05 "Dela Gothic One",sans-serif;color:var(--lamp);text-shadow:0 0 24px rgba(255,140,40,.6)}
+.card p{margin:8px 0}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:18px auto;text-align:left;width:max-content;max-width:100%}
+.keys b{color:var(--lamp)}
+.go{display:inline-block;margin-top:8px;padding:12px 28px;border-radius:999px;background:var(--red);font-weight:700;box-shadow:0 0 20px rgba(224,55,42,.6)}
+#modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(8,6,18,.6);pointer-events:auto;padding:16px}
+#modal.on{display:grid}
+.panel{width:min(440px,100%);padding:22px;border-radius:18px;background:#1d1630;border:2px solid var(--lamp);box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.panel h2{margin:0 0 8px;font:400 30px/1.1 "Dela Gothic One",sans-serif;color:var(--lamp)}
+.panel .body{margin:10px 0 16px}
+.panel button,.btn{font:700 16px "Zen Maru Gothic",sans-serif;min-height:44px;padding:8px 20px;border:0;border-radius:999px;background:var(--red);color:#fff;cursor:pointer}
+.panel button.sub{background:#3a3150}
+.panel button:focus-visible{outline:3px solid #fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.prize{margin:12px 0;padding:14px;border-radius:12px;background:#2a2142;text-align:center;font-size:20px;font-weight:700;min-height:58px}
+#touch{display:none}
+.touch #touch{display:block}
+.touch #help,.touch #crosshair{display:none}
+#stick{position:absolute;left:calc(28px + env(safe-area-inset-left));bottom:28px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);opacity:.55}
+#stick.on{opacity:1}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,179,71,.8)}
+#act{position:absolute;right:calc(28px + env(safe-area-inset-right));bottom:34px;width:88px;height:88px;border-radius:50%;border:0;background:var(--red);color:#fff;font:700 16px "Zen Maru Gothic",sans-serif;pointer-events:auto;opacity:.3;touch-action:none}
+#act.on{opacity:1;box-shadow:0 0 18px rgba(224,55,42,.8)}
+.touch #prompt{top:auto;bottom:140px}
+#rotate{display:none;position:fixed;inset:0;z-index:9;place-items:center;text-align:center;padding:24px;background:#0b0918;font-weight:700;font-size:18px}
+@media (orientation:portrait){.touch #rotate{display:grid}}
+@media (prefers-reduced-motion:reduce){#prompt,#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="hud">
+  <div id="crosshair"></div>
+  <div id="prompt"></div>
+  <div id="toast"></div>
+  <div id="help">WASD 移動 ・ Shift 走る ・ マウス 視点 ・ E 調べる ・ Esc 解除</div>
+  <div id="touch"><div id="stick"><div id="knob"></div></div><button id="act">調べる</button></div>
+</div>
+<div id="start" hidden>
+  <div class="card">
+    <h1>夏祭り</h1>
+    <p>提灯の灯る通りを歩いて、奥のお祭り広場へ。</p>
+    <div class="keys" id="keys">
+      <b>WASD / 矢印</b><span>歩く（Shiftで走る）</span>
+      <b>マウス</b><span>見まわす</span>
+      <b>E</b><span>屋台を調べる</span>
+    </div>
+    <span class="go">クリックで入場</span>
+  </div>
+</div>
+<div id="modal"><div class="panel" role="dialog" aria-modal="true"><h2 id="mtitle"></h2><div class="body" id="mbody"></div><div class="row" id="mrow"></div></div></div>
+<div id="rotate"><div><div style="font-size:44px">⟳</div>スマホを横向きにして遊んでください</div></div>
+<div id="loading"><div class="card"><h1>夏祭り</h1><p id="ltext">読み込み中…</p></div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
