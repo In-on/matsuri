@@ -10,16 +10,17 @@
 | 歩く | WASD / 矢印キー（Shift で走る） | 画面左側をなぞる（大きく倒すと走る） |
 | 見回す | マウス（クリックで視点固定、Esc で解除） | 画面右側をなぞる |
 | 屋台を調べる | E | 右下の「調べる」 |
+| 音のオン・オフ | M / 右上の ♪ | 右上の ♪ |
 
 ## ローカルで動かす
 
 ES モジュールと GLB を読み込むので、ファイルを直接開かずに HTTP サーバー経由で開きます。
 
 ```
-python -m http.server 8791
+python tools/serve.py 8792
 ```
 
-ブラウザで http://localhost:8791 を開きます。
+ブラウザで http://localhost:8792 を開きます（キャッシュしないので、編集がすぐ反映されます）。
 
 ## フォルダ構成
 
@@ -46,11 +47,13 @@ src/
     interaction.js         近くの屋台を検出して案内を表示
     minigames.js           ミニゲームの登録と起動
     hud.js                 画面上の表示
+    audio.js               足音・環境音・祭囃子 BGM（Web Audio でその場で合成）
     colliders.js           当たり判定
 tools/
   build_assets.py          Blender でモデル＋PBR テクスチャを生成して GLB を書き出す
   bl_lib.py / bl_batch.py  Blender 用ヘルパー
   glb_to_json.py           GLB を埋め込み glTF(JSON) に変換（.glb を配信できない環境向け）
+  serve.py                 開発用サーバー（キャッシュなし）
 assets/
   models/festival.glb      生成済みモデル（festival.gltf.json は同じ内容の JSON 版）
   textures/*.jpg           生成済みテクスチャ
@@ -90,4 +93,14 @@ minigames.register('kingyo', {
 ## イベント
 
 - `festival:stall` … 屋台を調べたとき（`detail: { id, type }`）
-- `festival:enter-plaza` … 奥の門をくぐって広場に入ったとき（別途制作する広場シーンへの切り替えに使う）
+## メイン広場（準備中）
+
+奥の「祭り広場」の門の前は、鎖と「準備中」の看板で通行止めにしています（`street.js` の `barrier()`、位置は `config.js` の `barrierZ`）。
+広場を作ったら、`barrier()` の呼び出しと `main.js` の `bounds` の制限を外し、広場シーンへ切り替えます。
+
+## 軽さのための工夫
+
+- ライトは通路の灯り5つと門の灯り2つだけ（屋台ごとの電球は発光で表現）
+- 通りの提灯（約260個）は軽い形でインスタンス描画
+- スマホ：解像度1倍・影なし・光のにじみは1/4解像度
+- PC：影は2m動くごとにだけ描き直し、MSAA でふちを整える

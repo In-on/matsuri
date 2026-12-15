@@ -15,8 +15,7 @@ export const LAYOUT = {
 };
 LAYOUT.lastSlotZ = LAYOUT.firstSlotZ - (LAYOUT.slotsPerSide - 1) * LAYOUT.slotSpacing;
 LAYOUT.plazaGateZ = LAYOUT.lastSlotZ - LAYOUT.slotSpacing / 2 - 3.2;
-LAYOUT.plazaCenterZ = LAYOUT.plazaGateZ - 15;
-LAYOUT.plazaRadius = 14.5;
+LAYOUT.barrierZ = LAYOUT.plazaGateZ + 1.0;   // 広場の入口の通行止め（広場は準備中）
 
 // side: 'left' | 'right'、slot: 0 が入口側。offset で前後の微調整（m）。
 // type は src/stalls/stallTypes.js のキー。minigame を省略すると type 名で登録されたミニゲームを起動する。

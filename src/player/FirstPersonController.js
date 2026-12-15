@@ -17,6 +17,7 @@ export class FirstPersonController {
     this.bob = 0;
     this.sensitivity = 0.0022;
     this.onLockChange = () => {};
+    this.onStep = () => {};
     this._bind();
   }
 
@@ -82,11 +83,17 @@ export class FirstPersonController {
   }
 
   _apply(dt) {
+    // 頭の上下動だけを、歩く速さに合わせてなめらかに付ける（左右の傾き・横揺れは付けない）
     const sp = Math.hypot(this.vel.x, this.vel.z);
-    this.bob += dt * sp * 2.3;
-    const amp = Math.min(sp / this.walk, 1.4) * 0.028;
-    this.camera.position.set(this.pos.x, this.height + Math.sin(this.bob * 2) * amp, this.pos.z);
-    this.camera.rotation.set(this.pitch, this.yaw, Math.sin(this.bob) * amp * 0.25, 'YXZ');
+    const target = sp > 0.3 ? Math.min(sp / this.walk, 1.3) * 0.022 : 0;
+    this.bobAmp = (this.bobAmp ?? 0) + (target - (this.bobAmp ?? 0)) * (1 - Math.exp(-6 * dt));
+    const prev = this.bob;
+    this.bob += dt * sp * 2.2;
+    // 1歩ごと（位相が π 進むごと）に足音を鳴らす
+    if (sp > 0.4 && Math.floor(this.bob / Math.PI) !== Math.floor(prev / Math.PI)) this.onStep(sp > this.walk * 1.3);
+    const y = this.height + (Math.cos(this.bob * 2) - 1) * 0.5 * this.bobAmp;
+    this.camera.position.set(this.pos.x, y, this.pos.z);
+    this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
   }
 
   get forward() { return new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }

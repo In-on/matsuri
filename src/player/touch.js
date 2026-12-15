@@ -11,7 +11,7 @@ export function setupTouch(controller, { onAct }) {
   addEventListener('touchstart', (e) => {
     for (const t of e.changedTouches) {
       if (t.target === act) continue;
-      if (t.target.closest && t.target.closest('#modal, #start, #rotate')) continue;
+      if (t.target.closest && t.target.closest('#modal, #start, #rotate, #sound')) continue;
       if (t.clientX < innerWidth * 0.45 && moveId === null) {
         moveId = t.identifier; ox = t.clientX; oy = t.clientY;
         stick.style.left = `${ox - 65}px`; stick.style.top = `${oy - 65}px`; stick.style.bottom = 'auto';
@@ -29,7 +29,9 @@ export function setupTouch(controller, { onAct }) {
         const d = Math.hypot(dx, dy);
         if (d > R) { dx *= R / d; dy *= R / d; }
         setKnob(dx, dy);
-        controller.stick.x = dx / R; controller.stick.y = dy / R;
+        // 前に倒しているときの指の小さな横ぶれで、左右にふらつかないよう不感帯を付ける
+        const dz = (v) => (Math.abs(v) < 0.28 ? 0 : (v - Math.sign(v) * 0.28) / 0.72);
+        controller.stick.x = dz(dx / R); controller.stick.y = dz(dy / R);
       } else if (t.identifier === lookId) {
         if (controller.enabled) controller.look((t.clientX - lx) * 1.9, (t.clientY - ly) * 1.9);
         lx = t.clientX; ly = t.clientY;

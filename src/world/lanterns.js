@@ -28,8 +28,14 @@ export function makeLantern(assets, kind = 'white', scale = 1) {
 export class LanternSystem {
   constructor(assets) {
     const parts = assets.geometriesByMaterial('Lantern');
-    this.paperGeo = parts.LanternPaper.geometry;
-    this.otherGeo = mergeGeometries(Object.entries(parts).filter(([k]) => k !== 'LanternPaper').map(([, v]) => v.geometry), false);
+    // 通りに数百個吊るすので、軽い形（1個あたり約300ポリゴン）を作り直して使う。
+    // 屋台の軒先など近くで見る1個ものは makeLantern（Blender の細かい形）を使う。
+    const prof = [[0.094, -0.12], [0.13, -0.16], [0.166, -0.22], [0.195, -0.29], [0.212, -0.37], [0.205, -0.45], [0.18, -0.51], [0.148, -0.56], [0.091, -0.62]];
+    this.paperGeo = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 14, Math.PI / 2);
+    const rimT = new THREE.CylinderGeometry(0.1, 0.112, 0.06, 14).translate(0, -0.09, 0);
+    const rimB = new THREE.CylinderGeometry(0.112, 0.1, 0.09, 14).translate(0, -0.645, 0);
+    const hook = new THREE.CylinderGeometry(0.006, 0.006, 0.12, 4).translate(0, -0.03, 0);
+    this.otherGeo = mergeGeometries([rimT, rimB, hook].map((g) => g.toNonIndexed()), false);
     this.otherMat = parts.Lacquer.material;
     this.items = [];     // { anchor: Vector3, scale, kind, phase, amp }
     this.ropes = [];     // Vector3[] の配列
@@ -60,7 +66,7 @@ export class LanternSystem {
   build(scene) {
     // 紐
     if (this.ropes.length) {
-      const geos = this.ropes.map((pts) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.008, 4));
+      const geos = this.ropes.map((pts) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.008, 3));
       const rope = new THREE.Mesh(mergeGeometries(geos, false), new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.9 }));
       rope.name = 'ropes';
       this.group.add(rope);

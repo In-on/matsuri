@@ -4,7 +4,6 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { LAYOUT, STALLS, NOBORI_TEXTS } from './config.js';
@@ -21,6 +20,7 @@ import { setupTouch, goFullscreenLandscape } from './player/touch.js';
 import { Hud } from './systems/hud.js';
 import { Minigames, kujibikiGame } from './systems/minigames.js';
 import { Interaction } from './systems/interaction.js';
+import { Audio } from './systems/audio.js';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
@@ -40,13 +40,16 @@ hud.setLoading('文字を読み込み中…');
 await loadFonts();
 
 // ---------------------------------------------------------------- renderer
-const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.25 : 1.5));
+// 軽さ優先：スマホは解像度 1 倍・影なし、PC も解像度は 1.25 倍まで。
+// アンチエイリアスはポストエフェクトの描画先（下の composer）でかける。
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1 : 1.25));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = !isTouch;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;   // 影は、プレイヤーがある程度動いたときだけ描き直す
 document.getElementById('app').append(renderer.domElement);
 T.setAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 
@@ -68,8 +71,8 @@ await new Promise((r) => setTimeout(r, 30));
 
 scene.add(new THREE.HemisphereLight(0x3a4a80, 0x1a1008, 0.4));
 const moon = new THREE.DirectionalLight(0xa8b8ff, 0.55);
-moon.castShadow = true;
-moon.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
+moon.castShadow = !isTouch;
+moon.shadow.mapSize.set(1024, 1024);
 Object.assign(moon.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 120 });
 moon.shadow.bias = -0.0004;
 moon.shadow.normalBias = 0.03;
@@ -84,19 +87,24 @@ for (const def of STALLS) stalls.add(def);
 lanterns.build(scene);
 
 // ---------------------------------------------------------------- player
-const { plazaGateZ, plazaCenterZ, plazaRadius, fenceX } = LAYOUT;
+const { barrierZ, fenceX, entranceGateZ } = LAYOUT;
 const controller = new FirstPersonController(camera, renderer.domElement, colliders, {
   bounds(p) {
-    if (p.z > plazaGateZ - 1) {
-      p.x = THREE.MathUtils.clamp(p.x, -fenceX + 0.4, fenceX - 0.4);
-      p.z = Math.min(p.z, 13.5);
-    } else {
-      const dx = p.x, dz = p.z - plazaCenterZ, d = Math.hypot(dx, dz), max = plazaRadius - 0.5;
-      if (d > max) { p.x = (dx / d) * max; p.z = plazaCenterZ + (dz / d) * max; }
-    }
+    // 広場は準備中：鎖の手前までしか進めない
+    p.x = THREE.MathUtils.clamp(p.x, -fenceX + 0.4, fenceX - 0.4);
+    p.z = THREE.MathUtils.clamp(p.z, barrierZ + 1.3, 13.5);
   },
 });
 controller.setPose(0, LAYOUT.startZ, 0);
+
+const audio = new Audio();
+controller.onStep = (running) => audio.step(running);
+const soundBtn = document.getElementById('sound');
+const showSound = () => { soundBtn.textContent = audio.muted ? '×' : '♪'; soundBtn.style.opacity = audio.muted ? 0.6 : 1; };
+showSound();
+const toggleSound = () => { audio.start(); audio.setMuted(!audio.muted); showSound(); };
+soundBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleSound(); });
+addEventListener('keydown', (e) => { if (e.code === 'KeyM') toggleSound(); });
 
 const minigames = new Minigames(hud);
 minigames.register('kujibiki', kujibikiGame);
@@ -106,6 +114,7 @@ const act = () => {
   if (hud.modalOpen || !interaction.current) return;
   controller.enabled = false;
   controller.unlock();
+  audio.pop();
   interaction.trigger();
 };
 hud.onModalClose = () => {
@@ -119,16 +128,15 @@ addEventListener('keydown', (e) => {
 if (isTouch) setupTouch(controller, { onAct: act });
 
 // ---------------------------------------------------------------- post processing
-const composer = new EffectComposer(renderer);
+// 描画先：PC だけ MSAA でふちのギザギザを取る。スマホは負荷を優先してなし。
+const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: isTouch ? 0 : 4 });
+const composer = new EffectComposer(renderer, rt);
 composer.addPass(new RenderPass(scene, camera));
-let gtao = null;
-if (!isTouch) {
-  gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
-  gtao.updateGtaoMaterial({ radius: 0.5, distanceExponent: 1.5, thickness: 1.2, scale: 1.0, samples: 12 });
-  gtao.blendIntensity = 0.85;
-  composer.addPass(gtao);
-}
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.55, 0.55, 0.85);
+// 提灯の光のにじみ。スマホは 1/4 の解像度で計算する
+const bloomDiv = isTouch ? 4 : 2;
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / bloomDiv, innerHeight / bloomDiv), 0.55, 0.55, 0.85);
+const bloomSetSize = bloom.setSize.bind(bloom);   // 自前で 1/2 にするので、残りの分だけ縮める
+bloom.setSize = (w, h) => bloomSetSize(Math.round(w * 2 / bloomDiv), Math.round(h * 2 / bloomDiv));
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -153,6 +161,7 @@ start.hidden = false;
 start.addEventListener('click', () => {
   start.hidden = true;
   started = true;
+  audio.start();
   if (isTouch) goFullscreenLandscape(); else controller.lock();
 });
 controller.onLockChange = (locked) => {
@@ -163,7 +172,8 @@ controller.onLockChange = (locked) => {
 };
 
 // ---------------------------------------------------------------- loop
-let inPlaza = false;
+let nearBarrier = false;
+const shadowAt = new THREE.Vector2(Infinity, Infinity);
 let t = 0;
 const clock = new THREE.Clock();
 const moonOffset = MOON_DIR.clone().multiplyScalar(50);
@@ -175,18 +185,29 @@ renderer.setAnimationLoop(() => {
   stalls.update(dt, t, controller.pos);
   lanterns.update(t);
   sky.position.copy(camera.position);
-  moon.target.position.set(controller.pos.x, 0, controller.pos.z - 8);
-  moon.position.copy(moon.target.position).add(moonOffset);
+  // 月の影：影の範囲をプレイヤーに追従させるが、2m 単位でしか動かさない。
+  // 毎フレーム少しずつずらすと影のふちがチラついて見えるうえ、毎回描き直すと重いため。
+  if (renderer.shadowMap.enabled) {
+    const sx = Math.round(controller.pos.x / 2) * 2, sz = Math.round((controller.pos.z - 8) / 2) * 2;
+    if (sx !== shadowAt.x || sz !== shadowAt.y) {
+      shadowAt.set(sx, sz);
+      moon.target.position.set(sx, 0, sz);
+      moon.position.copy(moon.target.position).add(moonOffset);
+      renderer.shadowMap.needsUpdate = true;
+    }
+  }
 
   const z = controller.pos.z;
-  if (!inPlaza && z < plazaGateZ - 1.2) {
-    inPlaza = true;
-    hud.toast('メイン広場に到着しました（広場は別シーンとして制作予定）');
-    window.dispatchEvent(new CustomEvent('festival:enter-plaza'));
-  } else if (inPlaza && z > plazaGateZ + 1) inPlaza = false;
+  if (!nearBarrier && z < barrierZ + 1.9) {
+    nearBarrier = true;
+    hud.toast('この先のメイン広場は、ただいま準備中です');
+    audio.chain();
+  } else if (nearBarrier && z > barrierZ + 3) nearBarrier = false;
+  // 広場に近づくほど祭囃子がはっきり聞こえる
+  audio.update(THREE.MathUtils.clamp((entranceGateZ - z) / (entranceGateZ - barrierZ), 0, 1));
 
   composer.render();
 });
 
 // 開発用：コンソールから屋台を操作できるように公開
-window.festival = { scene, camera, renderer, stalls, minigames, controller, colliders, LAYOUT, street, toggleAO: () => gtao && (gtao.enabled = !gtao.enabled) };
+window.festival = { scene, camera, renderer, stalls, minigames, controller, colliders, LAYOUT, street, audio };

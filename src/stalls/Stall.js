@@ -84,12 +84,9 @@ export class Stall {
     };
     g.updateMatrixWorld(true);
 
-    // 屋台の中の電球の明かり
-    const lp = find(frame, 'Light');
-    const light = new THREE.PointLight(this.type.light ?? 0xffb070, 5.5, 8, 1.7);
-    light.position.copy(local(lp));
-    g.add(light);
-    this.light = light;
+    // 屋台ごとの電球の光は付けない（ライトの数が重さに直結するため）。
+    // 明るさは通路の上の灯り（street.js の slotLights）と、電球・提灯の発光でまかなう。
+    this.light = null;
 
     // 軒先の提灯
     for (const name of ['Hook_L', 'Hook_R']) {
@@ -200,7 +197,7 @@ export class Stall {
     this.highlighted = on;
     this.marker.visible = on;
     if (this.signMaterial) this.signMaterial.emissiveIntensity = on ? 0.8 : 0.35;
-    this.light.intensity = on ? 8 : 5.5;
+
   }
 
   update(dt, t) {

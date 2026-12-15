@@ -50,6 +50,7 @@ canvas{display:block}
 #stick.on{opacity:1}
 #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,179,71,.8)}
 #act{position:absolute;right:calc(28px + env(safe-area-inset-right));bottom:34px;width:88px;height:88px;border-radius:50%;border:0;background:var(--red);color:#fff;font:700 16px "Zen Maru Gothic",sans-serif;pointer-events:auto;opacity:.3;touch-action:none}
+#sound{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,12,24,.55);color:#fff;font-size:19px;line-height:1;pointer-events:auto;cursor:pointer;z-index:5}
 #act.on{opacity:1;box-shadow:0 0 18px rgba(224,55,42,.8)}
 .touch #prompt{top:auto;bottom:140px}
 #rotate{display:none;position:fixed;inset:0;z-index:9;place-items:center;text-align:center;padding:24px;background:#0b0918;font-weight:700;font-size:18px}
@@ -63,7 +64,8 @@ canvas{display:block}
   <div id="crosshair"></div>
   <div id="prompt"></div>
   <div id="toast"></div>
-  <div id="help">WASD 移動 ・ Shift 走る ・ マウス 視点 ・ E 調べる ・ Esc 解除</div>
+  <button id="sound" type="button" aria-label="音のオン・オフ">♪</button>
+  <div id="help">WASD 移動 ・ Shift 走る ・ マウス 視点 ・ E 調べる ・ M 音 ・ Esc 解除</div>
   <div id="touch"><div id="stick"><div id="knob"></div></div><button id="act">調べる</button></div>
 </div>
 <div id="start" hidden>

@@ -1,8 +1,8 @@
-// 入口通りの環境：石畳・縁石・提灯柱と提灯の紐・門・小物・竹垣・木・広場（仮）。
+// 入口通りの環境：石畳・縁石・提灯柱と提灯の紐・門・小物・竹垣・木・広場入口の通行止め。
 import * as THREE from 'three';
 import { LAYOUT, GAP_PROPS, NOBORI_TEXTS } from '../config.js';
 import { find, findAll, mergeStatic } from '../assets.js';
-import { kohaku, gateSign, nobori, rng } from '../textures.js';
+import { gateSign, nobori, rng, FONT_SIGN } from '../textures.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -32,7 +32,8 @@ export class Street {
     this.gapProps();
     this.fences();
     this.trees();
-    this.plaza();
+    this.barrier();
+    this.slotLights();
     this.flushInstances();
   }
 
@@ -107,11 +108,6 @@ export class Street {
       }
       // 通路の上を横切る紐
       this.lanterns.string(pts.left[k].top, pts.right[k].top, { sag: 0.75, spacing: 0.82, alternate: true, scale: 0.72 });
-      // 通路を照らす灯り
-      const L = new THREE.PointLight(0xff9a50, 7, 12, 1.6);
-      L.position.set(0, 3.7, z);
-      this.root.add(L);
-      this.lights.push(L);
     });
     // 屋台の前を縦に走る紐
     for (const side of ['left', 'right']) {
@@ -120,6 +116,18 @@ export class Street {
       }
     }
     this.polePts = pts;
+  }
+
+  // ------------------------------------------------------------ 通路の灯り
+  // 左右の屋台の間（通路の中央、軒の高さ）に1つずつ。屋台の中と通路をまとめて照らす。
+  slotLights() {
+    const { firstSlotZ, slotSpacing, slotsPerSide } = LAYOUT;
+    for (let k = 0; k < slotsPerSide; k++) {
+      const L = new THREE.PointLight(0xffa05a, 16, 13, 1.5);
+      L.position.set(0, 2.7, firstSlotZ - k * slotSpacing);
+      this.root.add(L);
+      this.lights.push(L);
+    }
   }
 
   // ------------------------------------------------------------ 門
@@ -263,7 +271,7 @@ export class Street {
   // ------------------------------------------------------------ 木
   trees() {
     const r = this.r;
-    const { fenceX, plazaGateZ, plazaCenterZ, plazaRadius } = LAYOUT;
+    const { fenceX, plazaGateZ } = LAYOUT;
     const place = (x, z) => {
       const v = Math.floor(r() * 3);
       this.put('Tree_' + v, matrix(x, 0, z, r() * 6, 0.85 + r() * 0.4));
@@ -271,66 +279,84 @@ export class Street {
     for (let z = 20; z > plazaGateZ - 2; z -= 3.2) {
       for (const s of [-1, 1]) {
         place(s * (fenceX + 2.2 + r() * 2.5), z + r() * 2);
-        if (r() < 0.6) place(s * (fenceX + 6 + r() * 6), z + r() * 2);
+        if (r() < 0.25) place(s * (fenceX + 6 + r() * 6), z + r() * 2);
       }
     }
-    for (let a = 0; a < Math.PI * 2; a += 0.32) {
-      if (Math.abs(Math.cos(a) - 1) < 0.05) continue;
-      const rr = plazaRadius + 4 + r() * 5;
-      const x = Math.sin(a) * rr, z = plazaCenterZ + Math.cos(a) * rr;
-      if (z > plazaGateZ - 2 && Math.abs(x) < 8) continue;
-      place(x, z);
-    }
+    // 門の向こう（広場側）は奥に少しだけ木を置いて暗がりにする
+    for (let i = 0; i < 10; i++) place((r() < 0.5 ? -1 : 1) * (3 + r() * 10), plazaGateZ - 6 - r() * 10);
     // 入口の外側の木立
-    for (let i = 0; i < 8; i++) place((r() < 0.5 ? -1 : 1) * (6.5 + r() * 6), 9 + r() * 10);
+    for (let i = 0; i < 5; i++) place((r() < 0.5 ? -1 : 1) * (6.5 + r() * 6), 9 + r() * 10);
   }
 
-  // ------------------------------------------------------------ メイン広場（別途制作する広場の仮置き）
-  plaza() {
-    const { plazaCenterZ: cz, plazaRadius: R, plazaGateZ } = LAYOUT;
-    const disk = new THREE.Mesh(scaleUV(new THREE.CircleGeometry(R + 1.5, 64), (2 * R + 3) / 2.4, (2 * R + 3) / 2.4), this.stoneMat);
-    disk.rotation.x = -Math.PI / 2;
-    disk.position.set(0, 0.011, cz);
-    disk.receiveShadow = true;
-    this.root.add(disk);
-
-    const y = this.assets.clone('Yagura');
-    y.position.set(0, 0, cz);
-    y.traverse((o) => {
-      if (o.isMesh && o.material.name === 'Fabric_Kohaku') {
-        if (!this._kohaku) { this._kohaku = o.material.clone(); this._kohaku.map = kohaku(); this._kohaku.color = new THREE.Color(0xffffff); }
-        o.material = this._kohaku;
+  // ------------------------------------------------------------ 広場の入口の通行止め（広場は準備中）
+  barrier() {
+    const z = LAYOUT.barrierZ;
+    const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.75 });
+    const cap = new THREE.MeshStandardMaterial({ color: 0xb02018, roughness: 0.5 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x8a8580, metalness: 0.9, roughness: 0.38 });
+    const xs = [-4.3, -1.45, 1.45, 4.3];
+    const H = 1.0;
+    // 杭（赤い頭の木杭）
+    const postGeo = new THREE.CylinderGeometry(0.06, 0.07, H, 8).translate(0, H / 2, 0);
+    const capGeo = new THREE.SphereGeometry(0.085, 8, 6).translate(0, H + 0.02, 0);
+    const baseGeo = new THREE.CylinderGeometry(0.2, 0.24, 0.08, 10).translate(0, 0.04, 0);
+    const posts = new THREE.InstancedMesh(postGeo, wood, xs.length);
+    const caps = new THREE.InstancedMesh(capGeo, cap, xs.length);
+    const bases = new THREE.InstancedMesh(baseGeo, steel, xs.length);
+    xs.forEach((x, i) => {
+      const m = matrix(x, 0, z);
+      posts.setMatrixAt(i, m); caps.setMatrixAt(i, m); bases.setMatrixAt(i, m);
+    });
+    // 鎖（輪を交互に90°ねじって並べる）
+    const linkGeo = new THREE.TorusGeometry(0.035, 0.009, 5, 10).scale(1.5, 1, 1);
+    const links = [];
+    const sag = 0.18;
+    for (let k = 0; k < xs.length - 1; k++) {
+      const a = v3(xs[k], H - 0.06, z), b = v3(xs[k + 1], H - 0.06, z);
+      const at = (t) => new THREE.Vector3().lerpVectors(a, b, t).add(v3(0, -sag * 4 * t * (1 - t), 0));
+      const n = Math.floor(a.distanceTo(b) / 0.085);
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, p = at(t), p2 = at(Math.min(1, t + 0.01)), p1 = at(Math.max(0, t - 0.01));
+        const dir = p2.sub(p1).normalize();
+        const q = new THREE.Quaternion().setFromUnitVectors(v3(1, 0, 0), dir);
+        q.multiply(new THREE.Quaternion().setFromAxisAngle(v3(1, 0, 0), i % 2 ? Math.PI / 2 : 0));
+        links.push(new THREE.Matrix4().compose(p, q, v3(1, 1, 1)));
       }
-    });
-    this.root.add(y);
-    y.updateMatrixWorld(true);
-    const eaves = findAll(y, 'Eave').map((e) => e.getWorldPosition(new THREE.Vector3()));
-    mergeStatic(y);
-    this.colliders.addBox(-2.1, 2.1, cz - 2.1, cz + 2.1, 'plaza');
-    this.colliders.addBox(-0.6, 0.6, cz - 4.4, cz - 2.0, 'plaza');
+    }
+    const chain = new THREE.InstancedMesh(linkGeo, steel, links.length);
+    links.forEach((m, i) => chain.setMatrixAt(i, m));
+    for (const im of [posts, caps, bases, chain]) { im.castShadow = true; im.computeBoundingSphere(); this.root.add(im); }
 
-    // 周囲の柱と、櫓から放射状に張った提灯
-    const pole = this.assets.nodes.get('LanternPole');
-    const top = find(pole, 'StringTop').position;
-    eaves.forEach((e, i) => {
-      const a = Math.atan2(e.x, e.z - cz);
-      const px = Math.sin(a) * (R - 1), pz = cz + Math.cos(a) * (R - 1);
-      if (pz > plazaGateZ - 3 && Math.abs(px) < 5) return;
-      this.put('LanternPole', matrix(px, 0, pz, Math.atan2(px, pz - cz) + Math.PI / 2));
-      this.colliders.addCircle(px, pz, 0.24, 'plaza');
-      this.lanterns.string(e, v3(px, top.y, pz), { sag: 0.9, spacing: 0.8, alternate: i % 2 === 0, scale: 0.7 });
-    });
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + 0.5;
-      const x = Math.sin(a) * (R - 3.5), z = cz + Math.cos(a) * (R - 3.5);
-      if (z > plazaGateZ - 4) continue;
-      this.put('Bench', matrix(x, 0, z, a + Math.PI / 2));
-      this.colliders.addRotBox(x, z, 0.95, 0.35, a + Math.PI / 2, 'plaza');
+    // 「準備中」の看板
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 300;
+    const g = c.getContext('2d');
+    g.fillStyle = '#efe4cc'; g.fillRect(0, 0, 512, 300);
+    for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(120,90,50,${Math.random() * 0.05})`; g.fillRect(Math.random() * 512, Math.random() * 300, 2 + Math.random() * 30, 1); }
+    g.strokeStyle = '#b3231a'; g.lineWidth = 12; g.strokeRect(14, 14, 484, 272);
+    g.fillStyle = '#b3231a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 120px ${FONT_SIGN}`; g.fillText('準備中', 256, 128);
+    g.fillStyle = '#2a1a10'; g.font = `800 28px ${FONT_SIGN}`;
+    g.fillText('メイン広場は ただいま準備中です', 256, 232);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.88, 0.025), [
+      wood, wood, wood, wood,
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 }),
+      wood,
+    ]);
+    // 鎖の後ろに立てた看板（目の高さ）
+    const by = 1.3;
+    board.position.set(0, by, z - 0.12);
+    board.castShadow = true;
+    this.root.add(board);
+    const legGeo = new THREE.BoxGeometry(0.07, by + 0.44, 0.07).translate(0, (by + 0.44) / 2, 0);
+    for (const x of [-0.68, 0.68]) {
+      const leg = new THREE.Mesh(legGeo, wood);
+      leg.position.set(x, 0, z - 0.16);
+      leg.castShadow = true;
+      this.root.add(leg);
     }
-    for (const [lx, lz] of [[2.5, cz - 2.5], [-2.5, cz + 2.5]]) {
-      const L = new THREE.PointLight(0xff9a50, 10, 16, 1.6);
-      L.position.set(lx, 4, lz);
-      this.root.add(L);
-    }
+    this.colliders.addBox(-4.8, 4.8, z - 0.2, z + 0.2);
   }
 }

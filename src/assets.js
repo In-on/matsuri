@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const MODEL_URL = 'assets/models/festival.gltf.json';
+// GLB が置ける場所（GitHub Pages など）では小さい GLB を、置けない場所では同じ内容の JSON 版を読む
+const MODEL_URLS = ['assets/models/festival.glb', 'assets/models/festival.gltf.json'];
 const TEX = 'assets/textures/';
 
 export class Assets {
@@ -15,10 +16,18 @@ export class Assets {
 
   async load(onProgress = () => {}, anisotropy = 4) {
     const manager = new THREE.LoadingManager();
-    const gltf = await new GLTFLoader(manager).loadAsync(MODEL_URL, (e) => {
-      if (e.total) onProgress(e.loaded / e.total);
-      else onProgress(Math.min(0.95, e.loaded / 8.6e6));
-    });
+    let gltf = null;
+    for (const url of MODEL_URLS) {
+      try {
+        gltf = await new GLTFLoader(manager).loadAsync(url, (e) => {
+          if (e.total) onProgress(e.loaded / e.total);
+          else onProgress(Math.min(0.95, e.loaded / 7e6));
+        });
+        break;
+      } catch (err) {
+        if (url === MODEL_URLS[MODEL_URLS.length - 1]) throw err;
+      }
+    }
     for (const child of gltf.scene.children) this.nodes.set(child.name, child);
 
     const tl = new THREE.TextureLoader();
